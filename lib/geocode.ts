@@ -1,5 +1,4 @@
 import type { LatLng } from '@/types'
-import { LONDON_BOUNDS } from './constants'
 
 /**
  * Nominatim client for the browser.
@@ -66,21 +65,21 @@ export function formatAddress(a: NominatimAddress | null): string {
 
 /** Neighbourhood-level name for tour titles, e.g. "Westminster". */
 export function areaName(a: NominatimAddress | null): string {
-  if (!a) return 'London'
-  return a.suburb ?? a.city_district ?? a.quarter ?? a.village ?? a.town ?? a.city ?? 'London'
+  if (!a) return 'Neighbourhood'
+  return a.suburb ?? a.city_district ?? a.quarter ?? a.village ?? a.town ?? a.city ?? 'Neighbourhood'
 }
 
-/** Geocode a free-text place, constrained to London. Returns null when nothing matches. */
-export async function geocodePlace(query: string): Promise<LatLng | null> {
-  const b = LONDON_BOUNDS
-  const params = new URLSearchParams({
-    q: query,
-    format: 'jsonv2',
-    limit: '1',
-    countrycodes: 'gb',
-    viewbox: `${b.west},${b.north},${b.east},${b.south}`,
-    bounded: '1',
-  })
+/**
+ * Geocode a free-text place anywhere, preferring matches around `near` (the
+ * part of the map the visitor is looking at). Returns null when nothing matches.
+ */
+export async function geocodePlace(query: string, near?: LatLng): Promise<LatLng | null> {
+  const params = new URLSearchParams({ q: query, format: 'jsonv2', limit: '1' })
+  if (near) {
+    // roughly 50 km each way; a preference, not a fence
+    const span = 0.5
+    params.set('viewbox', `${near.lng - span},${near.lat + span},${near.lng + span},${near.lat - span}`)
+  }
   const data = await getJson<Array<{ lat: string; lon: string }>>(`${NOMINATIM}/search?${params}`)
   const hit = data?.[0]
   if (!hit) return null

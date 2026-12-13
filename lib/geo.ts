@@ -1,40 +1,44 @@
-import { LONDON_BOUNDS, LONDON_CENTER } from './constants'
 import type { LatLng, UserLocation, WikiArticle, TourStop } from '@/types'
 import { isPlaceArticle } from './tour'
 
 export const TOUR_MAX_STOPS = 15
 export const WALKING_SPEED_MPM = 80 // metres per minute ≈ 4.8 km/h
 
-export function isWithinLondon(lat: number, lng: number): boolean {
-  return (
-    lat >= LONDON_BOUNDS.south &&
-    lat <= LONDON_BOUNDS.north &&
-    lng >= LONDON_BOUNDS.west &&
-    lng <= LONDON_BOUNDS.east
-  )
+/** What the browser will do when Detour asks where the visitor is. */
+export type LocationAccess = 'granted' | 'prompt' | 'denied' | 'unsupported'
+
+export async function locationAccess(): Promise<LocationAccess> {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return 'unsupported'
+  try {
+    const status = await navigator.permissions.query({ name: 'geolocation' })
+    return status.state
+  } catch {
+    // no Permissions API (older Safari): asking is the only way to find out
+    return 'prompt'
+  }
 }
 
-export function getUserLocation(): Promise<LatLng> {
+/**
+ * Where the visitor is, anywhere in the world. The browser asks for permission
+ * unless it already has it. Null when they decline or no fix arrives in time.
+ */
+export function getUserLocation(): Promise<LatLng | null> {
   return new Promise((resolve) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      resolve(LONDON_CENTER)
+      resolve(null)
       return
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude: lat, longitude: lng } = pos.coords
-        resolve(isWithinLondon(lat, lng) ? { lat, lng } : LONDON_CENTER)
-      },
-      () => resolve(LONDON_CENTER),
-      { timeout: 5000 }
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => resolve(null),
+      { timeout: 15000, maximumAge: 60000 }
     )
   })
 }
 
 /**
- * Follow the device as it moves. Fixes are passed through unclamped so the
- * map can draw "you are here" wherever that is; the search centre keeps its
- * own London rule. Returns a function that stops watching.
+ * Follow the device as it moves, so the map can draw "you are here".
+ * Returns a function that stops watching.
  */
 export function watchUserLocation(onFix: (loc: UserLocation) => void): () => void {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return () => {}

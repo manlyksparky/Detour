@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useId } from 'react'
 import { Search, Locate, Link, ChevronDown, Telescope } from '@/components/ui/icon'
-import type { WikiArticle } from '@/types'
+import type { LatLng, WikiArticle } from '@/types'
 import ArticleCard from './ArticleCard'
 import SidequestChips from './SidequestChips'
 import { filterBySidequest } from '@/lib/sidequests'
@@ -40,6 +40,8 @@ interface ArticleListProps {
   onArticleSelect: (article: WikiArticle) => void
   onRadiusChange: (r: number) => void
   onSidequestChange: (id: string | null) => void
+  /** The middle of the map, so a search prefers places around it */
+  near: LatLng
   onFlyTo: (lat: number, lng: number) => void
   onRequestLocation: () => void
   onCopyLink: () => void
@@ -57,6 +59,7 @@ export default function ArticleList({
   onArticleSelect,
   onRadiusChange,
   onSidequestChange,
+  near,
   onFlyTo,
   onRequestLocation,
   onCopyLink,
@@ -76,7 +79,7 @@ export default function ArticleList({
     const q = searchQuery.trim()
     if (!q) return
     setSearchState('loading')
-    const result = await geocodePlace(q)
+    const result = await geocodePlace(q, near)
     if (result) {
       setSearchState('idle')
       onFlyTo(result.lat, result.lng)
@@ -249,8 +252,8 @@ function SearchForm({
         <IOSSearchBar
           value={query}
           onChange={setQuery}
-          label="Search a place in London"
-          placeholder="Search a place in London"
+          label="Search a place"
+          placeholder="Find the gems near you"
           shape={floating ? 'pill' : 'rounded'}
           elevated={floating}
           invalid={notFound}
@@ -294,7 +297,7 @@ function SearchForm({
           role="alert"
           className={`text-xs text-ink-2 ${floating ? 'rounded-xl bg-surface px-3 py-2 shadow-raised' : 'px-1'}`}
         >
-          No place with that name in London. Try a street, station or landmark.
+          No place with that name. Try a street, station, landmark or city.
         </p>
       )}
     </form>

@@ -6,12 +6,13 @@ import dynamic from 'next/dynamic'
 import type { WikiArticle, LatLng, UserLocation } from '@/types'
 import type { MapControls } from './Map'
 import type { ViewMode } from '@/lib/basemap'
-import { getUserLocation, watchUserLocation } from '@/lib/geo'
+import { getUserLocation, locationAccess, watchUserLocation, type LocationAccess } from '@/lib/geo'
 import { fetchNearby, fetchSummary } from '@/lib/wikipedia'
 import { LONDON_CENTER, RADIUS_DEFAULT } from '@/lib/constants'
 import ArticleList from './ArticleList'
 import ArticleDrawer from './ArticleDrawer'
 import FloatingBar from './FloatingBar'
+import LocationPrompt from './LocationPrompt'
 
 const Map = dynamic(() => import('./Map'), { ssr: false })
 
@@ -54,6 +55,10 @@ export default function MapView() {
   const [copied, setCopied] = useState(false)
   const [view, setView] = useState<ViewMode>('3d')
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
+  /** Null until the browser has been asked; the prompt only shows once the answer is known */
+  const [access, setAccess] = useState<LocationAccess | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [promptDismissed, setPromptDismissed] = useState(false)
 
   const debouncedRadius = useDebounce(radius, 400)
   const fetchedRef = useRef<string>('')
@@ -71,19 +76,44 @@ export default function MapView() {
     [router, pathname]
   )
 
+  /**
+   * Asks the browser where the visitor is; it shows its own permission dialog unless it already
+   * has an answer. `recentre` moves the map and the search there.
+   */
+  const locate = useCallback(async (recentre: boolean) => {
+    setLocating(true)
+    const loc = await getUserLocation()
+    setLocating(false)
+    if (!loc) {
+      const now = await locationAccess()
+      // permission given but no fix (indoors, timed out) still counts as not located
+      setAccess(now === 'granted' ? 'prompt' : now)
+      setPromptDismissed(false)
+      return
+    }
+    setAccess('granted')
+    if (recentre) {
+      setCenter(loc)
+      setGeoCenter(loc)
+    }
+  }, [])
+
+  // Every visit starts by finding the visitor, wherever they are. A link that names a place
+  // (a shared search) keeps its place; their position still shows on the map as the dot.
   useEffect(() => {
-    getUserLocation().then((loc) => {
-      const hasUrlCoords = searchParams.get('lat') && searchParams.get('lng')
-      if (!hasUrlCoords) {
-        setCenter(loc)
-        setGeoCenter(loc)
-      }
+    const hasUrlCoords = !!(searchParams.get('lat') && searchParams.get('lng'))
+    locationAccess().then((state) => {
+      if (state === 'unsupported') setAccess(state)
+      else locate(!hasUrlCoords)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // The device's position stays on the map as "you are here" while the visitor walks
-  useEffect(() => watchUserLocation(setUserLocation), [])
+  // Once allowed, the device's position stays on the map as "you are here" while the visitor walks
+  useEffect(() => {
+    if (access !== 'granted') return
+    return watchUserLocation(setUserLocation)
+  }, [access])
 
   useEffect(() => {
     const key = `${center.lat.toFixed(4)},${center.lng.toFixed(4)},${debouncedRadius}`
@@ -110,11 +140,8 @@ export default function MapView() {
   }, [])
 
   const handleRequestLocation = useCallback(() => {
-    getUserLocation().then((loc) => {
-      setCenter(loc)
-      setGeoCenter(loc)
-    })
-  }, [])
+    locate(true)
+  }, [locate])
 
   const handleMapReady = useCallback((controls: MapControls) => {
     mapControlsRef.current = controls
@@ -186,6 +213,15 @@ export default function MapView() {
           onReady={handleMapReady}
         />
 
+        {!promptDismissed && (access === 'prompt' || access === 'denied') && (
+          <LocationPrompt
+            blocked={access === 'denied'}
+            busy={locating}
+            onAllow={handleRequestLocation}
+            onDismiss={() => setPromptDismissed(true)}
+          />
+        )}
+
         <FloatingBar
           articles={articles}
           activeSidequest={activeSidequest}
@@ -214,6 +250,7 @@ export default function MapView() {
         onArticleSelect={handleArticleSelect}
         onRadiusChange={setRadius}
         onSidequestChange={setActiveSidequest}
+        near={center}
         onFlyTo={handleFlyTo}
         onRequestLocation={handleRequestLocation}
         onCopyLink={handleCopyLink}

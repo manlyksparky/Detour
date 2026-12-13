@@ -1,12 +1,13 @@
 # Detour
 
-Wander unfamiliar territory, discovering the gems around you. Drop a pin anywhere in London, sweep a radius, and Detour surfaces the Wikipedia articles for
+Wander unfamiliar territory, discovering the gems around you. Detour opens where you are. Drop a pin anywhere, sweep a radius, and Detour surfaces the Wikipedia articles for
 everything nearby, from landmarks and hidden histories to the pub a poet drank in,
 then stitches a walkable tour out of them, optionally narrated by Claude.
 
 ## Features
 
-- **Explore by map**: pan and click anywhere in London to discover nearby
+- **Starts where you are**: on every visit Detour asks the browser for your location (the browser only shows its dialog if it has not already been allowed) and opens the map there, anywhere in the world. If location is declined or blocked, a card over the map explains how to turn it on and the map shows central London meanwhile. A link that names a place keeps that place.
+- **Explore by map**: pan and click anywhere to discover nearby
   Wikipedia articles, plotted on a light interactive map with clustering.
 - **Adjustable radius**: sweep from 250 m to 10 km to widen or tighten the
   search around your pin.
@@ -18,7 +19,7 @@ then stitches a walkable tour out of them, optionally narrated by Claude.
   the city itself, administrative areas and dated events are filtered out so every
   stop is somewhere you can stand.
 - **AI narration** *(optional)*: Claude writes a short, atmospheric narration
-  for each stop, tying it to London's broader history.
+  for each stop, tying it to the broader history of the place.
 - **3D map**: both maps are drawn as a model of the streets, with buildings
   extruded from their real heights, real terrain, and a globe when you zoom
   right out. A dock control lays the map flat. On the tour the route follows
