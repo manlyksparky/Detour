@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useId } from 'react'
+import Image from 'next/image'
 import { Search, LocateFixed, Link, ChevronDown, Telescope } from 'lucide-react'
 import type { WikiArticle } from '@/types'
 import ArticleCard from './ArticleCard'
@@ -142,7 +143,10 @@ export default function ArticleList({
           Skip to map
         </a>
         <header className="px-4 pb-3 pt-4">
-          <h1 className="text-lg font-semibold text-ink">Detour</h1>
+          <div className="flex items-center gap-2">
+            <Image src="/detour-mark-small.svg" alt="" width={28} height={28} priority />
+            <h1 className="text-lg font-semibold text-ink">Detour</h1>
+          </div>
           <p className="mt-0.5 text-sm text-ink-2">Wander unfamiliar territory, discovering the gems around you.</p>
         </header>
 
