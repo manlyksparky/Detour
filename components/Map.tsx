@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { WikiArticle, LatLng, TourStop, UserLocation } from '@/types'
 import { DEFAULT_ZOOM } from '@/lib/constants'
 import { cameraDuration } from '@/lib/motion-tokens'
+import type { DetourScene } from '@/lib/three/scene'
 import {
   BASEMAP,
   BUILDINGS_LAYER,
@@ -112,6 +113,7 @@ export default function Map({
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
   const styleLoadedRef = useRef(false)
+  const sceneRef = useRef<DetourScene | null>(null)
   const [unsupported, setUnsupported] = useState(false)
 
   const articlesRef = useRef(articles)
@@ -198,6 +200,8 @@ export default function Map({
         pitch: view === '3d' ? PITCH_3D : 0,
         maxPitch: 70,
         attributionControl: false,
+        // the landmark models share this canvas and need smooth edges
+        canvasContextAttributes: { antialias: true },
       })
     } catch {
       setUnsupported(true)
@@ -242,7 +246,7 @@ export default function Map({
     map.on('load', () => {
       styleLoadedRef.current = true
 
-      // Dress the basemap as the notebook: paper land, ink labels, warm extrusions
+      // Dress the basemap as the notebook: paper land, ink labels, grey extrusions
       applyNotebookTheme(map)
       ensureBuildings(map)
       applyPaperSky(map)
@@ -384,6 +388,17 @@ export default function Map({
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = '' })
       }
 
+      // Landmark models; three.js arrives after the map is on screen
+      import('@/lib/three/scene')
+        .then(({ createDetourScene }) => {
+          if (mapRef.current !== map || !styleLoadedRef.current) return
+          sceneRef.current = createDetourScene(map, { origin: center })
+          sceneRef.current.setShown(viewRef.current === '3d')
+        })
+        .catch(() => {
+          // the map is complete without the 3D layer
+        })
+
       // Paint initial data
       setArticlesData(map, articlesRef.current, selectedIdRef.current)
       setRadiusData(map, center.lat, center.lng, radius)
@@ -398,6 +413,8 @@ export default function Map({
     return () => {
       wide.removeEventListener('change', placeControls)
       styleLoadedRef.current = false
+      sceneRef.current?.dispose()
+      sceneRef.current = null
       map.remove()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -440,6 +457,7 @@ export default function Map({
     const three = view === '3d'
     setBuildingsVisible(map, three)
     setTerrainEnabled(map, three)
+    sceneRef.current?.setShown(three)
     map.easeTo({ pitch: three ? PITCH_3D : 0, bearing: 0, duration: cameraDuration(700) })
   }, [view])
 

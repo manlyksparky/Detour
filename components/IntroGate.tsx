@@ -31,5 +31,12 @@ export default function IntroGate() {
 
   if (!show) return null
 
-  return <IntroLoader greetings={DETOUR_GREETINGS} onComplete={handleComplete} intervalMs={220} />
+  return (
+    <IntroLoader
+      greetings={DETOUR_GREETINGS}
+      onComplete={handleComplete}
+      intervalMs={220}
+      logoSrc="/detour-mark-3d.png"
+    />
+  )
 }

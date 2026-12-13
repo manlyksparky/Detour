@@ -2,15 +2,15 @@
 name: Detour
 description: Wander unfamiliar territory, discovering the gems around you.
 colors:
-  paper: "#faf9f6"
+  paper: "#fafafa"
   surface: "#ffffff"
-  sunken: "#f3f1ec"
-  ink: "#1c1917"
-  ink-2: "#57534e"
-  ink-3: "#78716c"
-  line: "#e7e5e4"
-  line-strong: "#d6d3d1"
-  line-field: "#8f8a85"
+  sunken: "#f5f5f5"
+  ink: "#171717"
+  ink-2: "#525252"
+  ink-3: "#737373"
+  line: "#e5e5e5"
+  line-strong: "#d4d4d4"
+  line-field: "#737373"
   accent: "#e05c1a"
   accent-strong: "#c2410c"
   accent-soft: "#fff1e8"
@@ -19,13 +19,13 @@ typography:
   headline:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1.25rem"
-    fontWeight: 700
+    fontWeight: 500
     lineHeight: 1.3
     letterSpacing: "-0.01em"
   title:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1rem"
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.3
   body:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -107,23 +107,28 @@ components:
 
 **Creative North Star: "The Field Notebook"**
 
-Detour is a map you annotate while walking. The interface borrows the materials of a notebook kept in a coat pocket: warm paper, dark ink, and one orange marker pen used sparingly to say "here". Everything that is not the map or the story is quiet, so the basemap's own colour and the article photographs are the only pictures on screen.
+Detour is a map you annotate while walking. The interface borrows the materials of a notebook kept in a coat pocket: plain paper, dark ink, and one orange marker pen used sparingly to say "here". Everything that is not the map or the story is quiet, so the basemap's own colour and the article photographs are the only pictures on screen.
 
 The product runs in Operate mode: the visitor is in a task (find, read, plan) and the interface should disappear into it. Density is moderate, controls are the ones people already know from maps apps, and the single family does every job. Motion only reports state, with one authored exception, the welcome sequence, which shows once per session and can always be skipped.
 
 The controls are EasyUI primitives (`components/ui`, installed through the shadcn registry) re-skinned to this system. EasyUI supplies the mechanics: spring taps, a floating dock, a draggable sheet, a select that rides a spring, labels that morph in place, skeletons with a light sweep, a stepper trail. The notebook supplies every colour, radius, size and shadow. A registry component's own palette (dark slate, white-on-black, blurred glows) never ships.
 
 **Key Characteristics:**
-- Warm off-white paper with pure white surfaces lifted on it; no dark chrome anywhere.
+- Neutral off-white paper with pure white surfaces lifted on it; no dark chrome anywhere.
 - One accent. Bright orange marks places and carries big actions; a deeper orange handles small text so it reads.
 - Ink text on the bright orange, never white on it.
-- One icon family (Lucide), one type family (Inter), no emoji in the interface.
+- One icon family (Hugeicons), one type family (Inter) in two weights, no emoji in the interface.
 - Opaque panels. Blur is never used as decoration.
 - Physical motion from one token file: short springs that settle without bouncing, instant under reduced motion.
 
+**Foundations:**
+- **Icons:** [Hugeicons](https://hugeicons.com) (@huge_icons), filled and stroke icons. 1.2px stroke width, 16px base size. Every icon is exported from `components/ui/icon.tsx`, which sets the stroke and base size once; the app uses the free Stroke Rounded set, and a filled icon marks a state that is on.
+- **Typography:** only 2 font weights. Regular for body text, medium for headings and emphasis.
+- **Colors:** the TailwindCSS Neutral palette. See [tailwindcss.com/docs/colors](https://tailwindcss.com/docs/colors) to explore.
+
 ## Colors
 
-A paper neutral ramp with a single orange accent that gets deeper, not lighter, as it gets smaller.
+The TailwindCSS Neutral palette, a pure grey ramp with no warm or cool cast, plus a single orange accent that gets deeper, not lighter, as it gets smaller. Each token below names its Neutral step.
 
 ### Primary
 - **Marker Orange** (`accent`): pins, the route line, selected borders, and the primary action fill. Text on it is always ink.
@@ -131,11 +136,11 @@ A paper neutral ramp with a single orange accent that gets deeper, not lighter, 
 - **Orange Wash** (`accent-soft`): the background of a selected chip or an "already in your tour" state, always paired with Deep Marker text.
 
 ### Neutral
-- **Paper** (`paper`): the app background, the sidebar, the phone sheet, and the welcome screen.
-- **Surface** (`surface`): cards, the drawer, inputs, and floating controls. White sits on paper; the step is small on purpose.
-- **Sunken** (`sunken`): skeleton blocks, image placeholders, and the grouped "Getting there" box.
-- **Ink** (`ink`): headings and primary text. **Ink 2** (`ink-2`): secondary text and metadata down to 12px. **Ink 3** (`ink-3`): icons at rest and tertiary text at 14px or larger only.
-- **Line** (`line`) for hairline card borders and dividers; **Line Strong** (`line-strong`) for button borders, the sheet handle and scrollbars; **Line Field** (`line-field`) for input and select borders, at 3.4:1 so a field boundary reads on its own.
+- **Paper** (`paper`, neutral-50): the app background, the sidebar, the phone sheet, and the welcome screen.
+- **Surface** (`surface`, white): cards, the drawer, inputs, and floating controls. White sits on paper; the step is small on purpose.
+- **Sunken** (`sunken`, neutral-100): skeleton blocks, image placeholders, and the grouped "Getting there" box.
+- **Ink** (`ink`, neutral-900): headings and primary text. **Ink 2** (`ink-2`, neutral-600): secondary text and metadata down to 12px. **Ink 3** (`ink-3`, neutral-500): icons at rest and tertiary text at 14px or larger only.
+- **Line** (`line`, neutral-200) for hairline card borders and dividers; **Line Strong** (`line-strong`, neutral-300) for button borders, the sheet handle and scrollbars; **Line Field** (`line-field`, neutral-500) for input and select borders, at 4.7:1 so a field boundary reads on its own.
 
 ### Semantic
 - **Success** (`success`): the "Copied" confirmation only.
@@ -153,12 +158,12 @@ A paper neutral ramp with a single orange accent that gets deeper, not lighter, 
 **Body Font:** Inter (with system-ui, sans-serif)
 **Label/Mono Font:** the system monospace, only for coordinates and keyboard keys.
 
-**Character:** plain, even, and legible at small sizes. Hierarchy comes from weight and spacing, not from size jumps, because the sidebar carries many small roles at once.
+**Character:** plain, even, and legible at small sizes. Only two weights are used: regular (400) for body text, medium (500) for headings and emphasis. Hierarchy comes from that one step, size and spacing, because the sidebar carries many small roles at once.
 
 ### Hierarchy
-- **Headline** (700, 1.25rem, 1.3): the drawer and tour page titles.
-- **Title** (600, 1rem, 1.3): the wordmark in the sidebar and sheet, and section headings inside the drawer.
-- **Card title** (600, 0.875rem, 1.35): article and stop names, clamped to two lines.
+- **Headline** (500, 1.25rem, 1.3): the drawer and tour page titles.
+- **Title** (500, 1rem, 1.3): the wordmark in the sidebar and sheet, and section headings inside the drawer.
+- **Card title** (500, 0.875rem, 1.35): article and stop names, clamped to two lines.
 - **Body** (400, 1rem, 1.65): article prose in the drawer, measure 60 to 70 characters at the drawer's width.
 - **Body dense** (400, 0.875rem, 1.5): sidebar copy, buttons, stats.
 - **Label** (500, 0.75rem, 1.4): metadata, distances, counts and attribution. Nothing in the interface is set below 12px.
@@ -223,7 +228,7 @@ Each control below is an EasyUI primitive from `components/ui`, kept for its mec
 - **Skip links:** an Ink pill with Surface text, fixed top-left, visible only on keyboard focus. "Skip to places" opens every page; "Skip to map" opens the sidebar.
 
 ### Chips
-- **Style:** full pill, 32px tall in panels and 36px floating over the map, Surface fill, Line border, Ink 2 text with a 16px Lucide icon.
+- **Style:** full pill, 32px tall in panels and 36px floating over the map, Surface fill, Line border, Ink 2 text with a 16px icon.
 - **State:** selected swaps the icon for a check and shows Deep Marker text and border over an Orange Wash that glides from the previously selected chip; hover darkens the text to Ink.
 
 ### Cards / Containers
@@ -255,7 +260,7 @@ The tour's stop list. 28px numbered indicators sit beside each card, joined by a
 - **Tooltips:** Ink pill, Surface text, 12px, springing in from the side they belong to; shown on hover and on keyboard focus.
 
 ### Map
-The basemap is OpenFreeMap's "Liberty" data dressed as the notebook (`lib/basemap.ts`): Sunken land, white streets with Line Strong casings, warm cream main roads, soft blue-grey water, sage parks, Ink place names and Ink 2 street names on Paper halos. Buildings are extruded from their real heights in warm greys (`#f0ede8` at ground level to `#d3cec6` at 120 m) under a soft warm light, with a Paper sky at the horizon and real terrain from the Terrarium elevation tiles. Zoomed right out the map becomes a globe. Both maps open in 3D; a dock control (Building2 icon, `aria-pressed`) lays the explore map flat and facing north, and drops the extrusions and terrain with it. A compass pill (36px, Surface, Line border, Marker Orange needle) sits top-right on both maps; the tour map's stack adds zoom. The device's position is drawn as "you are here": a 7px Ink dot with a 3px Surface ring that keeps its size at any pitch, over a faint Ink disc the size of the fix's accuracy.
+The basemap is OpenFreeMap's "Liberty" data dressed as the notebook (`lib/basemap.ts`): Sunken land, white streets with Line Strong casings, white main roads with a neutral-400 casing, soft blue-grey water, sage parks, Ink place names and Ink 2 street names on Paper halos. Buildings are extruded from their real heights in neutral greys (neutral-200 at ground level to neutral-400 at 120 m) under a soft white light, with a Paper sky at the horizon and real terrain from the Terrarium elevation tiles. Zoomed right out the map becomes a globe. Both maps open in 3D; a dock control (Building2 icon, `aria-pressed`) lays the explore map flat and facing north, and drops the extrusions and terrain with it. A compass pill (36px, Surface, Line border, Marker Orange needle) sits top-right on both maps; the tour map's stack adds zoom. The device's position is drawn as "you are here": a 7px Ink dot with a 3px Surface ring that keeps its size at any pitch, over a faint Ink disc the size of the fix's accuracy.
 
 Article pins are 7px Marker Orange circles with a 2px white stroke that keep their size at any pitch; clusters are Deep Marker circles with white tabular counts; the selected pin grows and gains a soft orange halo. The search circle and the planned route sit under the buildings so they occlude them like real streets. Tour stops are 28px numbered markers in Marker Orange with Ink numerals. The attribution control stays visible in compact form. The search circle follows a pan and settles after inertia; a zoom never moves it, so the pins on screen stay put while the visitor looks closer or wider. While a new search runs, or if it fails, the previous places stay on the map.
 
@@ -263,13 +268,15 @@ Article pins are 7px Marker Orange circles with a 2px white stroke that keep the
 The tour is drawn as a model of the streets. The camera sits at 58° over the shared notebook basemap's extrusions and terrain with a Paper sky behind them; a dock control drops it to 2D. The route follows the streets, a 3.5px Marker Orange line over a 7px Surface casing drawn under the buildings so they occlude it like real corners; while routing is pending or unavailable it falls back to a 2.5px dashed line as the crow flies. Leg distances and minutes come from the routed walk, so the trail and the header totals describe the pavement, not the map. **Preview walk** glides the camera down to the start and travels the route at 62° and zoom 17, turning with the streets and lighting each stop's card and trail ring as it passes; any drag, scroll or pinch hands the camera back. Under reduced motion the preview steps from stop to stop instead of travelling.
 
 ### Not found
+In 3D a three.js layer (`lib/three/`) draws into the same scene. Tour stops stay the flat 28px numbered markers in both views. The route becomes a Marker Orange tube along the streets with a faint orange sleeve; where a building stands in front of it, or the walk runs through a station or passage, the tube shows through at about 40% so the route is never lost; during Preview walk a lighter band travels along it and the logo's pin walks the route on its two legs. Big Ben, the London Eye and Nelson's Column are hand-built models that replace the basemap's blocks. Laid flat in 2D, the map returns to the line. Under reduced motion there is no travelling band and no walker.
+
 The 404 page keeps the illustration from EasyUI, redrawn in the notebook: a Marker Orange card, a Paper "404", a paper folder that lifts on hover and a Deep Marker cross that spins in, with pointer parallax on desktop. Below it a focused heading, one line of help, the path in a Sunken chip and the primary and secondary buttons.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** set text on Marker Orange in Ink, and orange text below 18px in Deep Marker.
-- **Do** build icons from Lucide at 16px (chips, metadata) or 18px (toolbar) with a 2px stroke.
+- **Do** take icons from `components/ui/icon.tsx` (Hugeicons) at the 16px base, or 18px in the toolbar, always with the 1.2px stroke.
 - **Do** size floating controls to their content with `width: max-content` and a 16px viewport gutter.
 - **Do** give every control a visible focus ring, a name, and keyboard activation; divs are never clickable.
 - **Do** keep panels opaque and let depth come from Surface-on-Paper plus the three shadows.

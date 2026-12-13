@@ -11,19 +11,19 @@
   --breakpoint-xs: 22.5rem;
 
   /* Surfaces */
-  --color-paper: #faf9f6;
+  --color-paper: #fafafa;
   --color-surface: #ffffff;
-  --color-sunken: #f3f1ec;
+  --color-sunken: #f5f5f5;
 
   /* Ink */
-  --color-ink: #1c1917;
-  --color-ink-2: #57534e;
-  --color-ink-3: #78716c;
+  --color-ink: #171717;
+  --color-ink-2: #525252;
+  --color-ink-3: #737373;
 
   /* Lines */
-  --color-line: #e7e5e4;
-  --color-line-strong: #d6d3d1;
-  --color-line-field: #8f8a85;
+  --color-line: #e5e5e5;
+  --color-line-strong: #d4d4d4;
+  --color-line-field: #737373;
 
   /* Accent: bright for fills and pins, strong for small text and focus */
   --color-accent: #e05c1a;
@@ -34,9 +34,9 @@
   --color-success: #15803d;
 
   /* Depth */
-  --shadow-card: 0 1px 2px rgba(28, 25, 23, 0.05);
-  --shadow-raised: 0 4px 12px rgba(28, 25, 23, 0.08);
-  --shadow-float: 0 8px 24px rgba(28, 25, 23, 0.14);
+  --shadow-card: 0 1px 2px rgba(23, 23, 23, 0.05);
+  --shadow-raised: 0 4px 12px rgba(23, 23, 23, 0.08);
+  --shadow-float: 0 8px 24px rgba(23, 23, 23, 0.14);
 
   /* Motion */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
@@ -114,6 +114,12 @@ h3 {
 
 p {
   text-wrap: pretty;
+}
+
+/* Two weights only: regular for body, medium for headings and emphasis */
+b,
+strong {
+  font-weight: 500;
 }
 
 ::selection {
@@ -260,10 +266,10 @@ p {
 }
 /* Ink glyphs instead of MapLibre's grey; the needle points north in Marker Orange */
 .maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%231c1917' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23171717' viewBox='0 0 29 29'%3E%3Cpath d='M14.5 8.5c-.75 0-1.5.75-1.5 1.5v3h-3c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h3v3c0 .75.75 1.5 1.5 1.5S16 19.75 16 19v-3h3c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13h-3v-3c0-.75-.75-1.5-1.5-1.5'/%3E%3C/svg%3E") !important;
 }
 .maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%231c1917' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' fill='%23171717' viewBox='0 0 29 29'%3E%3Cpath d='M10 13c-.75 0-1.5.75-1.5 1.5S9.25 16 10 16h9c.75 0 1.5-.75 1.5-1.5S19.75 13 19 13z'/%3E%3C/svg%3E") !important;
 }
 .maplibregl-ctrl button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29' viewBox='0 0 29 29'%3E%3Cpath fill='%23e05c1a' d='m10.5 14 4-8 4 8z'/%3E%3Cpath fill='%23d6d3d1' d='m10.5 16 4 8 4-8z'/%3E%3C/svg%3E") !important;
@@ -279,7 +285,7 @@ p {
   background: var(--color-accent);
   color: var(--color-ink);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   display: flex;
@@ -306,7 +312,7 @@ p {
   margin-bottom: 0;
 }
 .wiki-content b {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-ink);
 }
 .wiki-content i {

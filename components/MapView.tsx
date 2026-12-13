@@ -124,7 +124,7 @@ export default function MapView() {
     setSelectedArticle(article)
     setDrawerOpen(true)
     if (!article.leadText) {
-      const summary = await fetchSummary(article.pageid, article.title)
+      const summary = await fetchSummary(article.pageid)
       setSelectedArticle((prev) =>
         prev?.pageid === article.pageid ? { ...prev, ...summary } : prev
       )

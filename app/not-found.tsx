@@ -1,3 +1,5 @@
+'use client'
+
 import Link from 'next/link'
 import { NotFound } from '@/components/ui/not-found'
 

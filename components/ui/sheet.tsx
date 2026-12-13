@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion'
-import { X } from 'lucide-react'
+import { Close } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 /**
@@ -299,7 +299,7 @@ export function SheetContent({
                   closeClassName
                 )}
               >
-                <X size={16} aria-hidden="true" />
+                <Close size={16} aria-hidden="true" />
               </button>
             )}
           </motion.div>
@@ -318,7 +318,7 @@ export function SheetHeader({ className, ...props }: React.ComponentProps<'div'>
 
 export function SheetTitle({ className, ...props }: React.ComponentProps<'h2'>) {
   const { titleId } = useSheet()
-  return <h2 className={cn('text-base font-semibold tracking-tight', className)} {...props} id={titleId} />
+  return <h2 className={cn('text-base font-medium tracking-tight', className)} {...props} id={titleId} />
 }
 
 export function SheetDescription({ className, ...props }: React.ComponentProps<'p'>) {

@@ -101,7 +101,7 @@ function buildGlow(wrap: HTMLElement, input: HTMLInputElement, text: string, rgb
  */
 export function runInputClearDissolve(
   { wrap, input, mirror, placeholder, glow }: DissolveTargets,
-  { text, rgb = '28,25,23', onDone }: DissolveOptions
+  { text, rgb = '23,23,23', onDone }: DissolveOptions
 ): () => void {
   const total = num('--clear-dur', 1000)
   const outDur = num('--clear-out-dur', 400)

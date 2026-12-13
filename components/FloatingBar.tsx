@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useId } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Minus, Plus, Compass, Dices, Route, Building2 } from 'lucide-react'
+import { Minus, Plus, Compass, Dice, Route, Buildings } from '@/components/ui/icon'
 import type { WikiArticle } from '@/types'
 import type { ViewMode } from '@/lib/basemap'
 import { encodeStops } from '@/lib/tour'
@@ -127,7 +127,7 @@ export default function FloatingBar({
           className={compact ? 'hidden' : 'hidden md:inline-flex'}
         />
         <DockItem
-          icon={<Building2 />}
+          icon={<Buildings />}
           label="3D"
           hideLabel
           tooltip
@@ -153,7 +153,7 @@ export default function FloatingBar({
         <DockDivider />
 
         <DockItem
-          icon={<Dices />}
+          icon={<Dice />}
           label="Surprise me"
           labelClassName={compact ? 'hidden' : 'hidden sm:inline'}
           title="Surprise me: open a random place nearby"

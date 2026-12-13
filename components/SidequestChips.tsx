@@ -2,7 +2,7 @@
 
 import { useId } from 'react'
 import { motion } from 'framer-motion'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/ui/icon'
 import { SIDEQUESTS } from '@/lib/sidequests'
 import { cn } from '@/lib/utils'
 import { motionTransitions } from '@/lib/motion-tokens'
@@ -63,9 +63,9 @@ export default function SidequestChips({
             )}
             <span className="relative z-10 flex items-center gap-1.5">
               {selected ? (
-                <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+                <Check size={16} />
               ) : (
-                <SidequestIcon icon={sq.icon} size={16} strokeWidth={2} />
+                <SidequestIcon icon={sq.icon} size={16} />
               )}
               {sq.label}
             </span>

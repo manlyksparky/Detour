@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { AnimatePresence, motion, type HTMLMotionProps } from 'framer-motion'
-import { AlertCircle, Check, Loader2 } from 'lucide-react'
+import { Alert, Check, Spinner } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { motionTransitions } from '@/lib/motion-tokens'
 import { buttonClasses, type ButtonSize, type ButtonVariant } from './button'
@@ -50,7 +50,7 @@ export const MorphingButton: React.FC<MorphingButtonProps> = ({
   successIcon = <Check size={16} aria-hidden="true" />,
   successTone = 'inherit',
   labelClassName,
-  errorIcon = <AlertCircle size={16} aria-hidden="true" />,
+  errorIcon = <Alert size={16} aria-hidden="true" />,
   disabled = false,
   className,
   type = 'button',
@@ -60,9 +60,9 @@ export const MorphingButton: React.FC<MorphingButtonProps> = ({
 
   const states: Record<ButtonStatusState, { icon: React.ReactNode; text: string; className?: string }> = {
     idle: { icon: idleIcon, text: idleText },
-    loading: { icon: <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />, text: loadingText },
-    success: { icon: successIcon, text: successText, className: 'font-semibold' },
-    error: { icon: errorIcon, text: errorText, className: 'font-semibold' },
+    loading: { icon: <Spinner size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />, text: loadingText },
+    success: { icon: successIcon, text: successText, className: 'font-medium' },
+    error: { icon: errorIcon, text: errorText, className: 'font-medium' },
   }
   const state = states[status]
 

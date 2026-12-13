@@ -18,8 +18,8 @@ export interface WikiArticle {
   thumbnail?: string
   heroImage?: string    // high-res (800px) image for the drawer hero
   description?: string  // short Wikidata description, e.g. "Castle on the Thames"
-  leadText?: string     // sanitised HTML intro from Wikipedia mobile-sections
-  sections?: { title: string; text: string }[]  // sanitised HTML content sections
+  leadText?: string     // plain-text intro, paragraphs separated by newlines
+  sections?: { title: string; text: string }[]  // plain-text sections, paragraphs separated by newlines
   url?: string
 }
 

@@ -2,7 +2,7 @@
 
 import React, { forwardRef } from 'react'
 import { motion, type HTMLMotionProps } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+import { Spinner } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { motionTransitions } from '@/lib/motion-tokens'
 
@@ -20,12 +20,12 @@ export type ButtonShape = 'pill' | 'rounded'
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent font-semibold text-ink shadow-raised hover:bg-accent-strong hover:text-white disabled:hover:bg-accent disabled:hover:text-ink',
+    'bg-accent font-medium text-ink shadow-raised hover:bg-accent-strong hover:text-white disabled:hover:bg-accent disabled:hover:text-ink',
   secondary: 'border border-line-strong bg-surface text-ink hover:bg-paper disabled:hover:bg-surface',
   outline:
     'border border-line-field bg-surface text-ink-2 hover:border-accent-strong hover:text-accent-strong disabled:hover:border-line-field disabled:hover:text-ink-2',
   ghost: 'bg-transparent text-ink hover:bg-paper disabled:hover:bg-transparent',
-  soft: 'border border-accent-strong bg-accent-soft font-semibold text-accent-strong hover:bg-surface',
+  soft: 'border border-accent-strong bg-accent-soft font-medium text-accent-strong hover:bg-surface',
   link: 'h-auto p-0 text-accent-strong underline-offset-4 hover:underline',
 }
 
@@ -113,7 +113,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...props}
     >
       {isLoading ? (
-        <Loader2 className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        <Spinner className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
       ) : (
         leftIcon && (
           <span className="shrink-0" aria-hidden="true">

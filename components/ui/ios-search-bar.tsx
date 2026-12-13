@@ -2,7 +2,7 @@
 
 import React, { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Search, X } from 'lucide-react'
+import { Search, Close } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { motionTransitions } from '@/lib/motion-tokens'
 import { runInputClearDissolve } from '@/lib/transitions/input-clear-dissolve'
@@ -208,7 +208,7 @@ export const IOSSearchBar = forwardRef<HTMLInputElement, IOSSearchBarProps>(func
               aria-label="Clear search"
               className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full text-ink-3 transition-colors hover:bg-sunken hover:text-ink"
             >
-              <X size={14} aria-hidden="true" />
+              <Close size={14} aria-hidden="true" />
             </motion.button>
           )}
         </AnimatePresence>

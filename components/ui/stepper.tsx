@@ -40,7 +40,7 @@ export function StepIndicator({ index, state, layoutId, checkWhenComplete = true
   return (
     <span
       className={cn(
-        'relative grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold tabular-nums transition-colors duration-300',
+        'relative grid size-7 shrink-0 place-items-center rounded-full border text-xs font-medium tabular-nums transition-colors duration-300',
         state === 'complete' && 'border-ink bg-ink text-surface',
         state === 'current' && 'border-accent bg-accent text-ink shadow-raised',
         state === 'upcoming' && 'border-line-strong bg-surface text-ink',

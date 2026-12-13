@@ -1,5 +1,16 @@
 import type { WikiArticle } from '@/types'
 import { NextRequest } from 'next/server'
+import { fetchWithTimeout, rateLimit } from '@/lib/server/guard'
+
+const WIKI_API = 'https://en.wikipedia.org/w/api.php'
+const HEADERS = { 'User-Agent': 'LondonDetour/1.0 (personal project)' }
+const RATE_LIMIT_PER_MINUTE = 120
+/** MediaWiki accepts at most 50 page ids per query */
+const MAX_PAGE_IDS = 50
+const RADIUS_MIN = 10
+const RADIUS_MAX = 10000
+const MAX_SECTIONS = 5
+const MAX_SECTION_CHARS = 3000
 
 interface GeoSearchPage {
   pageid: number
@@ -9,30 +20,15 @@ interface GeoSearchPage {
   dist: number
 }
 
-interface WikiSummaryResponse {
+interface QueryPage {
+  pageid?: number
+  title?: string
+  missing?: boolean
   extract?: string
-  thumbnail?: { source: string }
-  content_urls?: { desktop?: { page?: string } }
-  coordinates?: { lat: number; lon: number }
-}
-
-interface MobileSectionItem {
-  toclevel?: number
-  line?: string
-  text?: string
-}
-
-function cleanWikiHtml(html: string): string {
-  return html
-    .replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
-    .replace(/href\s*=\s*"javascript:[^"]*"/gi, 'href="#"')
-    .replace(/href="\/wiki\//g, 'href="https://en.wikipedia.org/wiki/')
-    .replace(/<a /g, '<a target="_blank" rel="noopener noreferrer" ')
-    .replace(/<sup[\s\S]*?<\/sup>/g, '')
-    .replace(/<span[^>]*class="[^"]*mw-editsection[^"]*"[^>]*>[\s\S]*?<\/span>/g, '')
-    .replace(/<p>\s*<\/p>/g, '')
-    .trim()
+  description?: string
+  fullurl?: string
+  thumbnail?: { source?: string }
+  coordinates?: { lat: number; lon: number }[]
 }
 
 // Bounded in-memory caches: a long-lived server must not grow without limit
@@ -58,223 +54,253 @@ function rememberSummary(pageid: number, summary: Partial<WikiArticle>) {
   summaryCache.set(pageid, summary)
 }
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl
+function parsePageId(value: string): number | null {
+  if (!/^\d{1,12}$/.test(value)) return null
+  const id = Number(value)
+  return id > 0 ? id : null
+}
 
-  // Batch mode: fetch summaries for multiple pageids at once
-  const pageIdsParam = searchParams.get('pageids')
-  if (pageIdsParam) {
-    const ids = pageIdsParam.split(',').map(Number).filter(Boolean)
-    if (ids.length === 0) return Response.json([])
+function parseCoordinate(value: string | null, limit: number): number | null {
+  if (value === null || value.trim() === '') return null
+  const n = Number(value)
+  return Number.isFinite(n) && Math.abs(n) <= limit ? n : null
+}
 
-    try {
-      const batchUrl = new URL('https://en.wikipedia.org/w/api.php')
-      batchUrl.searchParams.set('action', 'query')
-      batchUrl.searchParams.set('pageids', ids.join('|'))
-      batchUrl.searchParams.set('prop', 'extracts|pageimages|info')
-      batchUrl.searchParams.set('exintro', 'true')
-      batchUrl.searchParams.set('explaintext', 'true')
-      batchUrl.searchParams.set('exsentences', '3')
-      batchUrl.searchParams.set('pithumbsize', '400')
-      batchUrl.searchParams.set('inprop', 'url')
-      batchUrl.searchParams.set('format', 'json')
-      batchUrl.searchParams.set('origin', '*')
+/** Only links and images that really point at Wikimedia are passed on to the browser. */
+function wikimediaUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  try {
+    const url = new URL(value)
+    const trusted = url.hostname.endsWith('.wikipedia.org') || url.hostname.endsWith('.wikimedia.org')
+    return url.protocol === 'https:' && trusted ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
 
-      const res = await fetch(batchUrl.toString(), {
-        headers: { 'User-Agent': 'LondonDetour/1.0 (personal project)' },
-      })
-      if (!res.ok) return Response.json([])
+function wikiQuery(params: Record<string, string>): Promise<Response> {
+  const url = new URL(WIKI_API)
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value)
+  url.searchParams.set('action', 'query')
+  url.searchParams.set('format', 'json')
+  url.searchParams.set('formatversion', '2')
+  return fetchWithTimeout(url, { headers: HEADERS })
+}
 
-      const data = await res.json()
-      const pages = data.query?.pages ?? {}
+function trimToParagraphs(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  const kept: string[] = []
+  let used = 0
+  for (const paragraph of text.split('\n')) {
+    if (used + paragraph.length > maxChars && kept.length > 0) break
+    kept.push(paragraph)
+    used += paragraph.length + 1
+  }
+  return kept.join('\n')
+}
 
-      const results: Partial<WikiArticle>[] = Object.values(pages).map((p: unknown) => {
-        const page = p as {
-          pageid: number
-          title: string
-          extract?: string
-          thumbnail?: { source: string }
-          fullurl?: string
-        }
+const SKIPPED_SECTIONS = new Set([
+  'See also', 'References', 'External links', 'Notes',
+  'Further reading', 'Bibliography', 'Citations', 'Footnotes', 'Sources', 'Gallery',
+])
+
+/**
+ * Splits a plain-text extract (headings marked wiki-style, "== Title ==") into
+ * the lead and its top-level sections. Everything stays plain text, so the
+ * browser never has to trust upstream markup.
+ */
+function splitExtract(extract: string): { lead: string; sections: { title: string; text: string }[] } {
+  const tidy = (text: string) =>
+    text
+      .replace(/^={3,}\s*(.+?)\s*={3,}$/gm, '$1')
+      .replace(/\n{2,}/g, '\n')
+      .trim()
+
+  const parts = extract.split(/^==(?!=)\s*(.+?)\s*==\s*$/m)
+  const sections: { title: string; text: string }[] = []
+  for (let i = 1; i + 1 < parts.length && sections.length < MAX_SECTIONS; i += 2) {
+    const title = parts[i].trim()
+    const text = trimToParagraphs(tidy(parts[i + 1]), MAX_SECTION_CHARS)
+    if (text && !SKIPPED_SECTIONS.has(title)) sections.push({ title, text })
+  }
+  return { lead: tidy(parts[0] ?? ''), sections }
+}
+
+async function summaries(ids: number[]): Promise<Response> {
+  try {
+    const res = await wikiQuery({
+      pageids: ids.join('|'),
+      prop: 'extracts|pageimages|info',
+      exintro: 'true',
+      explaintext: 'true',
+      exsentences: '3',
+      pithumbsize: '400',
+      inprop: 'url',
+    })
+    if (!res.ok) return Response.json([])
+
+    const data = await res.json()
+    const pages: QueryPage[] = Array.isArray(data?.query?.pages) ? data.query.pages : []
+    const results: Partial<WikiArticle>[] = pages
+      .filter((page) => !page.missing && typeof page.pageid === 'number')
+      .map((page) => {
         const result: Partial<WikiArticle> = {
           pageid: page.pageid,
-          title: page.title,
-          extract: page.extract ?? '',
-          url: page.fullurl,
+          title: String(page.title ?? ''),
+          extract: typeof page.extract === 'string' ? page.extract : '',
+          url: wikimediaUrl(page.fullurl),
         }
-        if (page.thumbnail?.source) result.thumbnail = page.thumbnail.source
+        const thumbnail = wikimediaUrl(page.thumbnail?.source)
+        if (thumbnail) result.thumbnail = thumbnail
         return result
       })
-
-      return Response.json(results)
-    } catch {
-      return Response.json([])
-    }
+    return Response.json(results)
+  } catch {
+    return Response.json([])
   }
+}
 
-  const pageIdParam = searchParams.get('pageid')
-  const titleParam = searchParams.get('title')
+/** The page is looked up by its id alone, so a caller cannot file one article's text under another's id. */
+async function article(pageid: number): Promise<Response> {
+  const cached = summaryCache.get(pageid)
+  if (cached) return Response.json(cached)
 
-  if (pageIdParam) {
-    const pageid = parseInt(pageIdParam)
+  try {
+    const res = await wikiQuery({
+      pageids: pageid.toString(),
+      prop: 'extracts|pageimages|info|description|coordinates',
+      explaintext: 'true',
+      exsectionformat: 'wiki',
+      piprop: 'thumbnail',
+      pithumbsize: '800',
+      inprop: 'url',
+    })
+    if (!res.ok) return Response.json({})
 
-    if (summaryCache.has(pageid)) {
-      return Response.json(summaryCache.get(pageid))
+    const data = await res.json()
+    const page: QueryPage | undefined = data?.query?.pages?.[0]
+    if (!page || page.missing || page.pageid !== pageid || typeof page.title !== 'string') {
+      return Response.json({})
     }
 
-    let resolvedTitle = titleParam ?? ''
-
-    if (!resolvedTitle) {
-      try {
-        const infoUrl = new URL('https://en.wikipedia.org/w/api.php')
-        infoUrl.searchParams.set('action', 'query')
-        infoUrl.searchParams.set('pageids', pageid.toString())
-        infoUrl.searchParams.set('format', 'json')
-        infoUrl.searchParams.set('origin', '*')
-        const infoRes = await fetch(infoUrl.toString(), {
-          headers: { 'User-Agent': 'LondonDetour/1.0 (personal project)' },
-        })
-        if (infoRes.ok) {
-          const infoData = await infoRes.json()
-          resolvedTitle = infoData.query?.pages?.[pageid]?.title ?? ''
-        }
-      } catch {
-        return Response.json({})
-      }
-    }
-
-    if (!resolvedTitle) return Response.json({})
-
-    const ua = { 'User-Agent': 'LondonDetour/1.0 (personal project)' }
-    const encodedTitle = encodeURIComponent(resolvedTitle)
-
-    // Fetch mobile-sections (rich HTML) and REST summary (extract + coordinates) in parallel
-    const [sectionsRes, summaryRes] = await Promise.allSettled([
-      fetch(`https://en.wikipedia.org/api/rest_v1/page/mobile-sections/${encodedTitle}`, { headers: ua }),
-      fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodedTitle}`, { headers: ua }),
-    ])
-
-    const summaryData: WikiSummaryResponse =
-      summaryRes.status === 'fulfilled' && summaryRes.value.ok
-        ? await summaryRes.value.json()
-        : {}
-
+    const { lead, sections } = splitExtract(typeof page.extract === 'string' ? page.extract : '')
     const summary: Partial<WikiArticle> = {
       pageid,
-      title: resolvedTitle,
-      extract: summaryData.extract,
-      thumbnail: summaryData.thumbnail?.source,
-      url: summaryData.content_urls?.desktop?.page ?? `https://en.wikipedia.org/wiki/${encodedTitle}`,
-      lat: summaryData.coordinates?.lat ?? 0,
-      lng: summaryData.coordinates?.lon ?? 0,
+      title: page.title,
+      extract: lead.split('\n')[0] || undefined,
+      url: wikimediaUrl(page.fullurl) ?? `https://en.wikipedia.org/?curid=${pageid}`,
     }
-
-    if (sectionsRes.status === 'fulfilled' && sectionsRes.value.ok) {
-      try {
-        const s = await sectionsRes.value.json()
-        const lead = s.lead ?? {}
-        const remaining: MobileSectionItem[] = s.remaining?.sections ?? []
-
-        const heroUrl =
-          lead.image?.urls?.['1024'] ??
-          lead.image?.urls?.['800'] ??
-          lead.image?.urls?.['640'] ??
-          lead.image?.urls?.['320']
-
-        if (heroUrl) summary.heroImage = heroUrl
-        if (lead.description) summary.description = lead.description
-        if (lead.sections?.[0]?.text) summary.leadText = cleanWikiHtml(lead.sections[0].text)
-
-        const SKIP = new Set(['See also', 'References', 'External links', 'Notes',
-          'Further reading', 'Bibliography', 'Citations', 'Footnotes'])
-        summary.sections = remaining
-          .filter((sec) => sec.toclevel === 1 && sec.text && !SKIP.has(sec.line ?? ''))
-          .slice(0, 5)
-          .map((sec) => ({ title: sec.line ?? '', text: cleanWikiHtml(sec.text ?? '') }))
-      } catch {
-        // sections enrichment failed; plain summary is still returned below
-      }
+    if (lead) summary.leadText = lead
+    if (sections.length > 0) summary.sections = sections
+    if (typeof page.description === 'string') summary.description = page.description
+    const hero = wikimediaUrl(page.thumbnail?.source)
+    if (hero) summary.heroImage = hero
+    const point = page.coordinates?.[0]
+    if (point && Number.isFinite(point.lat) && Number.isFinite(point.lon)) {
+      summary.lat = point.lat
+      summary.lng = point.lon
     }
 
     rememberSummary(pageid, summary)
     return Response.json(summary)
+  } catch {
+    return Response.json({})
   }
+}
 
-  const lat = searchParams.get('lat')
-  const lng = searchParams.get('lng')
-  const radiusParam = searchParams.get('radius')
-
-  if (!lat || !lng || !radiusParam) {
-    return Response.json({ error: 'Missing required params: lat, lng, radius' }, { status: 400 })
-  }
-
-  const radius = Math.min(parseInt(radiusParam), 10000)
-  const cacheKey = `${parseFloat(lat).toFixed(4)},${parseFloat(lng).toFixed(4)},${radius}`
+async function nearby(lat: number, lng: number, radius: number): Promise<Response> {
+  const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)},${radius}`
   const cached = nearbyCache.get(cacheKey)
   if (cached && Date.now() - cached.at < NEARBY_TTL_MS) return Response.json(cached.articles)
 
-  const geoUrl = new URL('https://en.wikipedia.org/w/api.php')
-  geoUrl.searchParams.set('action', 'query')
-  geoUrl.searchParams.set('list', 'geosearch')
-  geoUrl.searchParams.set('gscoord', `${lat}|${lng}`)
-  geoUrl.searchParams.set('gsradius', radius.toString())
-  geoUrl.searchParams.set('gslimit', '50')
-  geoUrl.searchParams.set('format', 'json')
-  geoUrl.searchParams.set('origin', '*')
-
   try {
-    const res = await fetch(geoUrl.toString(), {
-      headers: { 'User-Agent': 'LondonDetour/1.0 (personal project)' },
+    const res = await wikiQuery({
+      list: 'geosearch',
+      gscoord: `${lat}|${lng}`,
+      gsradius: radius.toString(),
+      gslimit: '50',
     })
-
-    if (!res.ok) return Response.json({ error: `Wikipedia responded ${res.status}` }, { status: 502 })
+    if (!res.ok) return Response.json({ error: 'Wikipedia unavailable' }, { status: 502 })
 
     const data = await res.json()
-    const pages: GeoSearchPage[] = data.query?.geosearch ?? []
+    const pages: GeoSearchPage[] = Array.isArray(data?.query?.geosearch) ? data.query.geosearch : []
     if (pages.length === 0) {
       rememberNearby(cacheKey, [])
       return Response.json([])
     }
 
     // Batch-enrich with thumbnails + short extracts in one follow-up call
-    const enrichUrl = new URL('https://en.wikipedia.org/w/api.php')
-    enrichUrl.searchParams.set('action', 'query')
-    enrichUrl.searchParams.set('pageids', pages.map((p) => p.pageid).join('|'))
-    enrichUrl.searchParams.set('prop', 'pageimages|extracts|description')
-    enrichUrl.searchParams.set('exintro', 'true')
-    enrichUrl.searchParams.set('explaintext', 'true')
-    enrichUrl.searchParams.set('exsentences', '2')
-    enrichUrl.searchParams.set('pithumbsize', '200')
-    enrichUrl.searchParams.set('format', 'json')
-    enrichUrl.searchParams.set('origin', '*')
-
-    let enriched: Record<number, { thumbnail?: { source: string }; extract?: string; description?: string }> = {}
+    const enriched = new Map<number, QueryPage>()
     try {
-      const enrichRes = await fetch(enrichUrl.toString(), {
-        headers: { 'User-Agent': 'LondonDetour/1.0 (personal project)' },
+      const enrichRes = await wikiQuery({
+        pageids: pages.map((p) => p.pageid).join('|'),
+        prop: 'pageimages|extracts|description',
+        exintro: 'true',
+        explaintext: 'true',
+        exsentences: '2',
+        pithumbsize: '200',
       })
       if (enrichRes.ok) {
         const enrichData = await enrichRes.json()
-        enriched = enrichData.query?.pages ?? {}
+        const enrichPages: QueryPage[] = Array.isArray(enrichData?.query?.pages) ? enrichData.query.pages : []
+        for (const page of enrichPages) {
+          if (typeof page.pageid === 'number') enriched.set(page.pageid, page)
+        }
       }
     } catch {
       // thumbnails are best-effort; continue with geo data only
     }
 
-    const articles: WikiArticle[] = pages.map((p) => ({
-      pageid: p.pageid,
-      title: p.title,
-      lat: p.lat,
-      lng: p.lon,
-      distance: p.dist,
-      thumbnail: enriched[p.pageid]?.thumbnail?.source,
-      extract: enriched[p.pageid]?.extract ?? '',
-      description: enriched[p.pageid]?.description,
-    }))
+    const articles: WikiArticle[] = pages.map((p) => {
+      const extra = enriched.get(p.pageid)
+      return {
+        pageid: p.pageid,
+        title: p.title,
+        lat: p.lat,
+        lng: p.lon,
+        distance: p.dist,
+        thumbnail: wikimediaUrl(extra?.thumbnail?.source),
+        extract: typeof extra?.extract === 'string' ? extra.extract : '',
+        description: typeof extra?.description === 'string' ? extra.description : undefined,
+      }
+    })
 
     rememberNearby(cacheKey, articles)
     return Response.json(articles)
   } catch {
     return Response.json({ error: 'Wikipedia unavailable' }, { status: 502 })
   }
+}
+
+export async function GET(request: NextRequest) {
+  const limited = rateLimit(request, 'wikipedia', RATE_LIMIT_PER_MINUTE)
+  if (limited) return limited
+
+  const { searchParams } = request.nextUrl
+
+  // Batch mode: short summaries for several pages at once
+  const pageIdsParam = searchParams.get('pageids')
+  if (pageIdsParam !== null) {
+    const ids = Array.from(new Set(pageIdsParam.split(',').map(parsePageId)))
+    if (ids.length === 0 || ids.length > MAX_PAGE_IDS || ids.includes(null)) {
+      return Response.json({ error: 'Invalid pageids' }, { status: 400 })
+    }
+    return summaries(ids as number[])
+  }
+
+  const pageIdParam = searchParams.get('pageid')
+  if (pageIdParam !== null) {
+    const pageid = parsePageId(pageIdParam)
+    if (pageid === null) return Response.json({ error: 'Invalid pageid' }, { status: 400 })
+    return article(pageid)
+  }
+
+  const lat = parseCoordinate(searchParams.get('lat'), 90)
+  const lng = parseCoordinate(searchParams.get('lng'), 180)
+  const radiusParam = parseCoordinate(searchParams.get('radius'), Number.MAX_SAFE_INTEGER)
+  if (lat === null || lng === null || radiusParam === null) {
+    return Response.json({ error: 'Invalid or missing params: lat, lng, radius' }, { status: 400 })
+  }
+  const radius = Math.min(Math.max(Math.round(radiusParam), RADIUS_MIN), RADIUS_MAX)
+  return nearby(lat, lng, radius)
 }

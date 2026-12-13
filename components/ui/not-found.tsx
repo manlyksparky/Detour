@@ -196,7 +196,7 @@ export function Illustration({ parallax = true }: { parallax?: boolean }) {
               style={{ transformOrigin: '50% 50%' }}
             >
               <svg {...svgProps} style={{ filter: 'drop-shadow(0 6px 10px rgba(110,30,0,0.3))' }}>
-                <g transform={group} fill="#faf9f6" stroke="#faf9f6" strokeWidth={6} strokeLinejoin="round">
+                <g transform={group} fill="#fafafa" stroke="#fafafa" strokeWidth={6} strokeLinejoin="round">
                   <path d={FOUR} fillRule="evenodd" transform="translate(-177 -117)" />
                   <path d={ZERO} fillRule="evenodd" />
                   <path d={FOUR} fillRule="evenodd" transform="translate(45 -117)" />
@@ -231,7 +231,7 @@ export function Illustration({ parallax = true }: { parallax?: boolean }) {
                     bottom: -10,
                     height: 40,
                     borderRadius: 24,
-                    background: 'rgba(28,25,23,0.28)',
+                    background: 'rgba(23,23,23,0.28)',
                     filter: 'blur(22px)',
                   }}
                 />
@@ -241,7 +241,7 @@ export function Illustration({ parallax = true }: { parallax?: boolean }) {
                     inset: 0,
                     clipPath: `url(#${uid}-folder)`,
                     WebkitClipPath: `url(#${uid}-folder)`,
-                    background: 'linear-gradient(180deg, #ffffff 0%, #faf9f6 55%, #f3f1ec 100%)',
+                    background: 'linear-gradient(180deg, #ffffff 0%, #fafafa 55%, #f5f5f5 100%)',
                   }}
                   initial={reduce ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -255,7 +255,7 @@ export function Illustration({ parallax = true }: { parallax?: boolean }) {
                   className="pointer-events-none absolute inset-0"
                   aria-hidden="true"
                 >
-                  <path d={FOLDER} fill="none" stroke="rgba(28,25,23,0.16)" strokeWidth={1.2} />
+                  <path d={FOLDER} fill="none" stroke="rgba(23,23,23,0.16)" strokeWidth={1.2} />
                 </svg>
               </motion.div>
             </div>
@@ -359,7 +359,7 @@ export function NotFound({
           ref={headingRef}
           tabIndex={-1}
           {...rise(0.22)}
-          className="focus-quiet mt-4 text-3xl font-bold leading-tight tracking-tight text-ink sm:text-[2.5rem]"
+          className="focus-quiet mt-4 text-3xl font-medium leading-tight tracking-tight text-ink sm:text-[2.5rem]"
         >
           {title}
         </motion.h1>
@@ -415,7 +415,7 @@ export function NotFound({
                     href={s.href}
                     className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-4 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-line-strong hover:shadow-raised"
                   >
-                    <span className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
+                    <span className="flex items-center justify-between gap-2 text-sm font-medium text-ink">
                       {s.label}
                       <svg
                         viewBox="0 0 24 24"

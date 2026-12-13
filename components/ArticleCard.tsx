@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { MapPin, Heart, ChevronRight } from 'lucide-react'
+import { MapPin, Heart, ChevronRight } from '@/components/ui/icon'
 import type { WikiArticle } from '@/types'
 import { formatDistance } from '@/lib/geo'
 
@@ -34,7 +34,7 @@ export default function ArticleCard({ article, isSelected, isInTour, onClick }: 
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="flex-1 text-sm font-semibold leading-snug text-ink line-clamp-2">
+          <h3 className="flex-1 text-sm font-medium leading-snug text-ink line-clamp-2">
             <button
               type="button"
               onClick={onClick}
@@ -45,7 +45,7 @@ export default function ArticleCard({ article, isSelected, isInTour, onClick }: 
           </h3>
           {isInTour && (
             <span className="shrink-0 text-accent-strong" title="In your walking tour">
-              <Heart size={16} fill="currentColor" aria-hidden="true" />
+              <Heart size={16} filled />
               <span className="sr-only">In your walking tour</span>
             </span>
           )}

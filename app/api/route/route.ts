@@ -1,4 +1,5 @@
 import type { RouteLeg } from '@/types'
+import { rateLimit } from '@/lib/server/guard'
 
 /**
  * Walking routes between tour points, along the streets.
@@ -12,6 +13,7 @@ const MAX_POINTS = 20
 /** Locations per upstream request; the public demo refuses more than 10 */
 const MAX_LOCATIONS = Math.max(2, Number(process.env.ROUTING_MAX_LOCATIONS) || 10)
 const TIMEOUT_MS = 9000
+const RATE_LIMIT_PER_MINUTE = 30
 const CACHE_MAX = 200
 const cache = new Map<string, RouteLeg[]>()
 
@@ -22,6 +24,8 @@ function remember(key: string, legs: RouteLeg[]) {
   }
   cache.set(key, legs)
 }
+
+class RoutingError extends Error {}
 
 /** Google polyline decoder; Valhalla encodes its shapes at 1e6 precision. */
 function decodeShape(encoded: string, precision = 1e6): [number, number][] {
@@ -66,6 +70,9 @@ function parsePoints(param: string | null): { lat: number; lng: number }[] | nul
 
 /** GET /api/route?points=lat,lng;lat,lng;… → { legs: RouteLeg[] } */
 export async function GET(request: Request) {
+  const limited = rateLimit(request, 'route', RATE_LIMIT_PER_MINUTE)
+  if (limited) return limited
+
   const { searchParams } = new URL(request.url)
   const points = parsePoints(searchParams.get('points'))
   if (!points) return Response.json({ error: 'Invalid request' }, { status: 400 })
@@ -79,7 +86,8 @@ export async function GET(request: Request) {
     remember(key, legs)
     return Response.json({ legs }, { headers: { 'Cache-Control': 'public, max-age=86400' } })
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Routing unavailable'
+    // Only our own messages reach the client; upstream and network errors can name internal hosts
+    const message = error instanceof RoutingError ? error.message : 'Routing unavailable'
     return Response.json({ error: message }, { status: 502 })
   }
 }
@@ -115,12 +123,12 @@ async function routeWindow(points: { lat: number; lng: number }[]): Promise<Rout
       }),
       signal: controller.signal,
     })
-    if (!res.ok) throw new Error(`Routing service responded ${res.status}`)
+    if (!res.ok) throw new RoutingError(`Routing service responded ${res.status}`)
 
     const data = await res.json()
     const rawLegs: unknown = data?.trip?.legs
     if (!Array.isArray(rawLegs) || rawLegs.length !== points.length - 1) {
-      throw new Error('No route between these points')
+      throw new RoutingError('No route between these points')
     }
     return rawLegs.map((leg) => ({
       distance: Math.round(((leg?.summary?.length as number) ?? 0) * 1000),
@@ -128,7 +136,7 @@ async function routeWindow(points: { lat: number; lng: number }[]): Promise<Rout
       coordinates: decodeShape(String(leg?.shape ?? '')),
     }))
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') throw new Error('Routing timed out')
+    if (error instanceof Error && error.name === 'AbortError') throw new RoutingError('Routing timed out')
     throw error
   } finally {
     clearTimeout(timer)

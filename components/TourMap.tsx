@@ -6,6 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { TourStop, LatLng, RouteLeg, UserLocation } from '@/types'
 import { cameraDuration, prefersReducedMotion } from '@/lib/motion-tokens'
 import { bearingBetween, buildPath, lerpAngle, pointAlong } from '@/lib/path'
+import type { DetourScene } from '@/lib/three/scene'
 import {
   BASEMAP,
   BUILDINGS_LAYER,
@@ -82,14 +83,15 @@ export default function TourMap({
   const mapRef = useRef<maplibregl.Map | null>(null)
   const markersRef = useRef<globalThis.Map<number, maplibregl.Marker>>(new globalThis.Map())
   const styleLoadedRef = useRef(false)
+  const sceneRef = useRef<DetourScene | null>(null)
   const flyingRef = useRef(false)
   const viewRef = useRef<TourView>(view)
   const onSelectRef = useRef(onSelect)
   const onProgressRef = useRef(onFlightProgress)
   const onEndRef = useRef(onFlightEnd)
   // The style can finish loading after the stops arrive; the load handler reads these
-  const latestRef = useRef({ stops, route, userLocation })
-  latestRef.current = { stops, route, userLocation }
+  const latestRef = useRef({ stops, route, userLocation, activeId })
+  latestRef.current = { stops, route, userLocation, activeId }
   const [unsupported, setUnsupported] = useState(false)
 
   useEffect(() => {
@@ -122,6 +124,14 @@ export default function TourMap({
     if (camera) map.easeTo({ ...camera, pitch, bearing, duration })
   }
 
+  /** The route as a tube among the 3D buildings; the flat line stays as the 2D drawing. */
+  function syncScene(tourStops: TourStop[], legs: RouteLeg[] | null) {
+    const scene = sceneRef.current
+    if (!scene) return
+    const routed = !!legs && legs.length === tourStops.length
+    scene.setRoute(routed && tourStops.length > 0 ? tourCoordinates(center, tourStops, legs) : null)
+  }
+
   function syncMarkersAndRoute(map: maplibregl.Map, tourStops: TourStop[], legs: RouteLeg[] | null) {
     markersRef.current.forEach((m) => m.remove())
     markersRef.current.clear()
@@ -144,6 +154,7 @@ export default function TourMap({
 
     const src = map.getSource('tour-route') as maplibregl.GeoJSONSource | undefined
     const routed = !!legs && legs.length === tourStops.length
+    syncScene(tourStops, legs)
     src?.setData({
       type: 'FeatureCollection',
       features:
@@ -186,6 +197,8 @@ export default function TourMap({
         pitch: view === '3d' ? PITCH_3D : 0,
         maxPitch: 70,
         attributionControl: false,
+        // the 3D pins and models share this canvas and need smooth edges
+        canvasContextAttributes: { antialias: true },
       })
     } catch {
       setUnsupported(true)
@@ -215,7 +228,7 @@ export default function TourMap({
     map.on('load', () => {
       styleLoadedRef.current = true
 
-      // Dress the basemap as the notebook: paper land, ink labels, warm extrusions, paper sky
+      // Dress the basemap as the notebook: paper land, ink labels, grey extrusions, paper sky
       applyNotebookTheme(map)
       ensureBuildings(map)
       applyPaperSky(map)
@@ -272,11 +285,32 @@ export default function TourMap({
         syncMarkersAndRoute(map, latest.stops, latest.route)
         fitTour(map, latest.stops, cameraDuration(600))
       }
+
+      // three.js arrives after the map is on screen; until then the basemap's plain blocks and the flat line stand in
+      import('@/lib/three/scene')
+        .then(({ createDetourScene }) => {
+          if (mapRef.current !== map || !styleLoadedRef.current) return
+          sceneRef.current = createDetourScene(map, {
+            origin: center,
+            onShownChange: (shown) => {
+              for (const id of ['tour-line', 'tour-line-casing']) {
+                if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'none' : 'visible')
+              }
+            },
+          })
+          sceneRef.current.setShown(viewRef.current === '3d')
+          syncScene(latestRef.current.stops, latestRef.current.route)
+        })
+        .catch(() => {
+          // the map is complete without the 3D layer
+        })
     })
 
     return () => {
       wide.removeEventListener('change', placeControls)
       styleLoadedRef.current = false
+      sceneRef.current?.dispose()
+      sceneRef.current = null
       markersRef.current.forEach((m) => m.remove())
       markersRef.current.clear()
       map.remove()
@@ -307,6 +341,7 @@ export default function TourMap({
     if (!map || !styleLoadedRef.current) return
     setBuildingsVisible(map, view === '3d')
     setTerrainEnabled(map, view === '3d')
+    sceneRef.current?.setShown(view === '3d')
     if (!flyingRef.current) fitTour(map, stops, cameraDuration(900))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view])
@@ -366,6 +401,7 @@ export default function TourMap({
       cancelAnimationFrame(frame)
       window.clearTimeout(timer)
       flyingRef.current = false
+      sceneRef.current?.setWalker(null)
       map.off('dragstart', finish)
       map.off('wheel', finish)
       map.off('dblclick', finish)
@@ -424,6 +460,7 @@ export default function TourMap({
         const look = pointAlong(path, Math.min(path.total, d + 35))
         if (d < path.total - 5) bearing = lerpAngle(bearing, bearingBetween(pos, look), 0.07)
         map.jumpTo({ center: [pos.lng, pos.lat], bearing, pitch: FLIGHT_PITCH, zoom: FLIGHT_ZOOM })
+        sceneRef.current?.setWalker({ lat: pos.lat, lng: pos.lng, bearing, distance: d })
 
         while (nextStop < stops.length && d >= stopMarks[nextStop] - 8) {
           onProgressRef.current?.(nextStop)

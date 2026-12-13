@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import dynamic from 'next/dynamic'
-import { ArrowLeft, Link as LinkIcon, Flag, MapPin, Footprints, ExternalLink, Route, Building2, Play, Square } from 'lucide-react'
+import { ArrowLeft, Link as LinkIcon, Flag, MapPin, Walking, ExternalLink, Route, Buildings, Play, Stop } from '@/components/ui/icon'
 import type { WikiArticle, TourStop, RouteLeg, UserLocation } from '@/types'
 import { computeTourStops, formatDistance, watchUserLocation } from '@/lib/geo'
 import { LONDON_CENTER, RADIUS_DEFAULT, RADIUS_MAX } from '@/lib/constants'
@@ -162,7 +162,7 @@ export default function TourView() {
             </div>
           ) : (
             <>
-              <h1 className="text-xl font-bold leading-tight text-ink">{tourName}</h1>
+              <h1 className="text-xl font-medium leading-tight text-ink">{tourName}</h1>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
                 <Stat icon={Flag}>
                   <AnimatedNumber value={stops.length} animateOnMount /> {stops.length === 1 ? 'stop' : 'stops'}
@@ -172,7 +172,7 @@ export default function TourView() {
                   <Distance metres={totalDistance} />
                 </Stat>
                 <span className="sr-only">, </span>
-                <Stat icon={Footprints}>
+                <Stat icon={Walking}>
                   {totalTime < 1 ? (
                     'under 1 min walking'
                   ) : (
@@ -242,7 +242,7 @@ export default function TourView() {
                     </div>
                     {next && (
                       <p className="flex items-center gap-1.5 py-2 pl-10 text-xs font-medium text-ink-2">
-                        <Footprints size={12} className="text-ink-3" aria-hidden="true" />
+                        <Walking size={12} className="text-ink-3" aria-hidden="true" />
                         <span className="sr-only">Then walk </span>
                         {formatDistance(next.distFromPrev ?? 0)}, {formatWalk(next.timeFromPrev ?? 0)} to stop{' '}
                         {next.order}
@@ -280,7 +280,7 @@ export default function TourView() {
             </Link>
             <DockDivider />
             <DockItem
-              icon={flight === 'playing' ? <Square /> : <Play />}
+              icon={flight === 'playing' ? <Stop /> : <Play />}
               label={flight === 'playing' ? 'Stop preview' : 'Preview walk'}
               labelClassName="hidden xs:inline"
               disabled={!canPreview}
@@ -288,7 +288,7 @@ export default function TourView() {
               onClick={() => setFlight((f) => (f === 'playing' ? 'idle' : 'playing'))}
             />
             <DockItem
-              icon={<Building2 />}
+              icon={<Buildings />}
               label="3D"
               hideLabel
               tooltip
@@ -363,7 +363,7 @@ function StopCard({
       </div>
 
       <div className="min-w-0 flex-1">
-        <h2 className="text-sm font-semibold leading-snug text-ink line-clamp-2">
+        <h2 className="text-sm font-medium leading-snug text-ink line-clamp-2">
           <button
             type="button"
             onClick={onSelect}

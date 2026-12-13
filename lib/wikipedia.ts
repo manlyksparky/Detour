@@ -21,14 +21,8 @@ export async function fetchNearby(
   }
 }
 
-export async function fetchSummary(
-  pageid: number,
-  title: string
-): Promise<Partial<WikiArticle>> {
-  const params = new URLSearchParams({
-    pageid: pageid.toString(),
-    title,
-  })
+export async function fetchSummary(pageid: number): Promise<Partial<WikiArticle>> {
+  const params = new URLSearchParams({ pageid: pageid.toString() })
   try {
     const res = await fetch(`/api/wikipedia?${params}`)
     if (!res.ok) return {}

@@ -7,7 +7,7 @@ import type { UserLocation } from '@/types'
  * OpenFreeMap's Liberty style ships the vector data (OpenMapTiles layers,
  * building heights, fonts); everything here re-dresses it as the Field
  * Notebook: paper land, ink labels, white streets, soft water, buildings
- * extruded in warm greys under a paper sky. Terrain comes from the public
+ * extruded in neutral greys under a paper sky. Terrain comes from the public
  * Terrarium elevation tiles on AWS Open Data; no key is needed anywhere.
  *
  * Every helper is guarded so a different `NEXT_PUBLIC_BASEMAP_STYLE` still
@@ -31,8 +31,8 @@ const USER_SOURCE = 'user-location'
 
 /* Field Notebook tokens (DESIGN.md), as the map wears them */
 export const notebook = {
-  land: '#f3f1ec', // Sunken: panels in Paper sit lighter on it
-  residential: 'rgba(225, 221, 214, 0.45)',
+  land: '#f5f5f5', // Sunken: panels in Paper sit lighter on it
+  residential: 'rgba(229, 229, 229, 0.45)',
   park: '#dfe7d3',
   wood: 'rgba(205, 218, 188, 0.75)',
   grass: '#d8e2c7',
@@ -42,33 +42,33 @@ export const notebook = {
   hospital: '#f1e6e2',
   sand: '#ece6d3',
   ice: '#eceeee',
-  aeroway: '#ebe8e2',
+  aeroway: '#e5e5e5',
   water: '#c5d8e2',
   waterLabel: '#5b7a8c',
   road: '#ffffff',
-  roadCasing: '#d6d3d1', // Line Strong
-  roadMajor: '#f7efe3',
-  roadMajorCasing: '#d8cfc2',
-  motorway: '#f1e3cf',
-  motorwayCasing: '#cfc2ad',
-  rail: '#cfcac4',
-  building: '#e9e6e1',
-  buildingOutline: 'rgba(214, 211, 209, 0.6)',
-  buildingLow: '#f0ede8',
-  buildingMid: '#e2ded7',
-  buildingHigh: '#d3cec6',
-  boundary: '#cfcac4',
-  boundaryStrong: '#8f8a85', // Line Field
-  ink: '#1c1917',
-  ink2: '#57534e',
-  ink3: '#78716c',
-  halo: '#faf9f6', // Paper
+  roadCasing: '#d4d4d4', // Line Strong
+  roadMajor: '#ffffff',
+  roadMajorCasing: '#a3a3a3',
+  motorway: '#e5e5e5',
+  motorwayCasing: '#a3a3a3',
+  rail: '#d4d4d4',
+  building: '#e5e5e5',
+  buildingOutline: 'rgba(212, 212, 212, 0.6)',
+  buildingLow: '#e5e5e5',
+  buildingMid: '#d4d4d4',
+  buildingHigh: '#a3a3a3',
+  boundary: '#d4d4d4',
+  boundaryStrong: '#737373', // Line Field
+  ink: '#171717',
+  ink2: '#525252',
+  ink3: '#737373',
+  halo: '#fafafa', // Paper
   accent: '#e05c1a',
   accentStrong: '#c2410c',
   surface: '#ffffff',
-  sky: '#faf9f6',
-  horizon: '#f3f1ec',
-  light: '#fff4e5',
+  sky: '#fafafa',
+  horizon: '#f5f5f5',
+  light: '#ffffff',
 } as const
 
 type Layer = { id: string; type: string; 'source-layer'?: string; source?: string }
@@ -308,9 +308,9 @@ export function syncUserLocation(map: maplibregl.Map, location: UserLocation | n
         22,
         ['/', ['*', ['get', 'accuracy'], 4194304], metresPerPixelAtZ0],
       ],
-      'circle-color': 'rgba(28, 25, 23, 0.08)',
+      'circle-color': 'rgba(23, 23, 23, 0.08)',
       'circle-stroke-width': 1,
-      'circle-stroke-color': 'rgba(28, 25, 23, 0.18)',
+      'circle-stroke-color': 'rgba(23, 23, 23, 0.18)',
       'circle-pitch-alignment': 'map',
     },
   })

@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useEffect, useState, useCallback, useRef } from 'react'
+import Image from 'next/image'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { RotateCw, X } from 'lucide-react'
+import { Retry, Close } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 import { motionTransitions } from '@/lib/motion-tokens'
 
@@ -28,6 +29,8 @@ export interface IntroLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
   allowSkip?: boolean
   /** Speed multiplier (e.g. 1 = normal, 1.5 = fast) */
   speedMultiplier?: number
+  /** Logo image shown above the cycling word; edges are feathered into the background */
+  logoSrc?: string
 }
 
 const DEFAULT_GREETINGS: GreetingItem[] = [
@@ -48,6 +51,7 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
   showLangBadge = true,
   allowSkip = true,
   speedMultiplier = 1,
+  logoSrc,
   className,
   ...props
 }) => {
@@ -181,12 +185,30 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
               <kbd className="hidden rounded border border-line bg-sunken px-1 py-px font-mono text-xs text-ink-2 sm:inline-block">
                 ESC
               </kbd>
-              <X className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+              <Close className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
             </motion.button>
           )}
 
           {/* Centre stage: the word */}
           <div className="relative z-10 mx-auto flex max-w-lg flex-col items-center justify-center px-4 text-center">
+            {logoSrc && (
+              <motion.div
+                aria-hidden="true"
+                initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92, y: 8 }}
+                animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="mb-2"
+              >
+                <Image
+                  src={logoSrc}
+                  alt=""
+                  width={192}
+                  height={192}
+                  priority
+                  className="h-36 w-36 sm:h-44 sm:w-44 md:h-48 md:w-48 [mask-image:radial-gradient(closest-side,black_55%,transparent_98%)] [-webkit-mask-image:radial-gradient(closest-side,black_55%,transparent_98%)]"
+                />
+              </motion.div>
+            )}
             <motion.div
               aria-hidden="true"
               key={`greeting-${greetingIndex}`}
@@ -204,7 +226,7 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
             >
               <span
                 lang={currentGreeting.lang?.toLowerCase()}
-                className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl md:text-5xl"
+                className="text-3xl font-medium tracking-tight text-ink sm:text-4xl md:text-5xl"
               >
                 {currentGreeting.text}
               </span>
@@ -243,7 +265,7 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
               className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink shadow-card transition-colors hover:bg-paper active:scale-95"
               aria-label="Replay intro animation"
             >
-              <RotateCw className="h-4 w-4" aria-hidden="true" />
+              <Retry className="h-4 w-4" aria-hidden="true" />
               <span>Replay intro</span>
             </button>
           </motion.div>

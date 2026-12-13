@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Globe, Navigation, MapPin, Plus, Minus, Check, Map as MapIcon } from 'lucide-react'
+import { Globe, Navigation, MapPin, Plus, Minus, Check, MapIcon } from '@/components/ui/icon'
 import type { WikiArticle } from '@/types'
 import { formatDistance } from '@/lib/geo'
 import { reverseGeocode, formatAddress } from '@/lib/geocode'
@@ -84,7 +84,7 @@ export default function ArticleDrawer({
   const heroSrc = article?.heroImage ?? article?.thumbnail ?? null
 
   const pill =
-    'inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface/95 px-3.5 text-xs font-semibold text-ink shadow-raised transition-colors hover:bg-surface'
+    'inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface/95 px-3.5 text-xs font-medium text-ink shadow-raised transition-colors hover:bg-surface'
   const mapLink = buttonClasses({
     variant: 'outline',
     size: 'lg',
@@ -143,7 +143,7 @@ export default function ArticleDrawer({
             {/* Content */}
             <div className="flex flex-col gap-5 p-5">
               <div>
-                <SheetTitle className="text-xl font-bold leading-snug tracking-normal text-ink">{article.title}</SheetTitle>
+                <SheetTitle className="text-xl font-medium leading-snug tracking-normal text-ink">{article.title}</SheetTitle>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="inline-flex items-center gap-1 text-sm font-medium text-accent-strong">
                     <MapPin size={14} aria-hidden="true" />
@@ -173,10 +173,11 @@ export default function ArticleDrawer({
               />
 
               {article.leadText ? (
-                <div
-                  className="wiki-content text-base text-ink"
-                  dangerouslySetInnerHTML={{ __html: article.leadText }}
-                />
+                <div className="wiki-content text-base text-ink">
+                  {article.leadText.split('\n').map((paragraph, i) => (
+                    <p key={i}>{paragraph}</p>
+                  ))}
+                </div>
               ) : article.extract ? (
                 <p className="text-base leading-relaxed text-ink">{article.extract}</p>
               ) : (
@@ -189,20 +190,21 @@ export default function ArticleDrawer({
                 <div className="flex flex-col gap-5">
                   {article.sections.map((section) => (
                     <section key={section.title}>
-                      <h3 className="mb-2 border-b border-line pb-1 text-base font-semibold text-ink">
+                      <h3 className="mb-2 border-b border-line pb-1 text-base font-medium text-ink">
                         {section.title}
                       </h3>
-                      <div
-                        className="wiki-content text-base text-ink"
-                        dangerouslySetInnerHTML={{ __html: section.text }}
-                      />
+                      <div className="wiki-content text-base text-ink">
+                        {section.text.split('\n').map((paragraph, i) => (
+                          <p key={i}>{paragraph}</p>
+                        ))}
+                      </div>
                     </section>
                   ))}
                 </div>
               )}
 
               <section aria-labelledby={gettingThereId} className="rounded-2xl bg-sunken p-4">
-                <h3 id={gettingThereId} className="text-sm font-semibold text-ink">
+                <h3 id={gettingThereId} className="text-sm font-medium text-ink">
                   Getting there
                 </h3>
 

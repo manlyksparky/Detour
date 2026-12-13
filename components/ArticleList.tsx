@@ -1,8 +1,7 @@
 'use client'
 
 import { useState, useEffect, useId } from 'react'
-import Image from 'next/image'
-import { Search, LocateFixed, Link, ChevronDown, Telescope } from 'lucide-react'
+import { Search, Locate, Link, ChevronDown, Telescope } from '@/components/ui/icon'
 import type { WikiArticle } from '@/types'
 import ArticleCard from './ArticleCard'
 import SidequestChips from './SidequestChips'
@@ -143,10 +142,7 @@ export default function ArticleList({
           Skip to map
         </a>
         <header className="px-4 pb-3 pt-4">
-          <div className="flex items-center gap-2">
-            <Image src="/detour-mark-small.svg" alt="" width={28} height={28} priority />
-            <h1 className="text-lg font-semibold text-ink">Detour</h1>
-          </div>
+          <h1 className="text-lg font-medium text-ink">Detour</h1>
           <p className="mt-0.5 text-sm text-ink-2">Wander unfamiliar territory, discovering the gems around you.</p>
         </header>
 
@@ -159,7 +155,7 @@ export default function ArticleList({
           <SidequestChips active={activeSidequest} onChange={onSidequestChange} />
         </div>
 
-        <h2 className="mt-3 px-4 text-sm font-semibold text-ink" aria-live="polite">
+        <h2 className="mt-3 px-4 text-sm font-medium text-ink" aria-live="polite">
           {countLabel}
           {!loading && <span className="font-normal text-ink-2"> within {radiusLabel(radius)}</span>}
         </h2>
@@ -192,7 +188,7 @@ export default function ArticleList({
         <div className="relative shrink-0 px-4 pb-2 pt-2.5">
           <div className="drag-handle" />
           <div className="mt-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-ink" aria-live="polite">
+            <h2 className="text-sm font-medium text-ink" aria-live="polite">
               {countLabel}
             </h2>
             <ChevronDown
@@ -288,7 +284,7 @@ function SearchForm({
             aria-label="Use my location"
             className={floating ? 'border-line text-ink-2 shadow-float hover:text-accent-strong' : undefined}
           >
-            <LocateFixed size={16} aria-hidden="true" />
+            <Locate size={16} aria-hidden="true" />
           </Button>
         </DirectionalTooltip>
       </div>

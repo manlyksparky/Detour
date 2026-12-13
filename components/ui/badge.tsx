@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { AnimatePresence, motion, type HTMLMotionProps } from 'framer-motion'
-import { X } from 'lucide-react'
+import { Close } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
 
 /**
@@ -130,7 +130,7 @@ export function Badge({
           onClick={onRemove}
           className="grid size-4 place-items-center rounded-full opacity-70 transition hover:bg-ink/10 hover:opacity-100"
         >
-          <X className="size-3" aria-hidden="true" />
+          <Close className="size-3" aria-hidden="true" />
         </button>
       )}
     </motion.span>

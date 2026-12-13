@@ -23,16 +23,18 @@ then stitches a walkable tour out of them, optionally narrated by Claude.
   extruded from their real heights, real terrain, and a globe when you zoom
   right out. A dock control lays the map flat. On the tour the route follows
   the streets, and **Preview walk** flies the camera along it stop by stop.
+- **3D objects in the map**: a [three.js](https://threejs.org) layer draws into the map's own scene. The route is a tube along the streets, a walking pin leads the way during **Preview walk**, and Big Ben, the London Eye and Nelson's Column are hand-built models. It loads after the map; stops stay as the flat numbered markers, and the 2D view keeps the flat line.
 - **You are here**: your position stays on the map as you walk.
 
 ## Tech stack
 
-- [Next.js 14](https://nextjs.org) (App Router) + React 18 + TypeScript
+- [Next.js 16](https://nextjs.org) (App Router, Turbopack) + React 18 + TypeScript
 - [MapLibre GL](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org) tiles, re-dressed to the Detour palette in `lib/basemap.ts`
+- [three.js](https://threejs.org) as a MapLibre custom layer for the route tube, the walker and landmark models (`lib/three/`)
 - [Terrarium elevation tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen, on AWS Open Data) for terrain
 - [Tailwind CSS v4](https://tailwindcss.com) for styling; tokens in `app/globals.css` and `DESIGN.md`
 - [EasyUI](https://github.com/Surajmaurya1/easyui) components, installed through the [shadcn](https://ui.shadcn.com) registry and re-skinned to the Detour palette in `components/ui/`
-- [Lucide](https://lucide.dev) icons, [Framer Motion](https://www.framer.com/motion/) for the EasyUI springs and the welcome sequence
+- [Hugeicons](https://hugeicons.com) icons, [Framer Motion](https://www.framer.com/motion/) for the EasyUI springs and the welcome sequence
 - [transitions.dev](https://transitions.dev) "Input clear with dissolve" on the search field (`lib/transitions/`)
 - [Wikipedia GeoSearch & REST APIs](https://www.mediawiki.org/wiki/API:Geosearch) for content
 - [Nominatim](https://nominatim.org) for place search and addresses
@@ -76,6 +78,8 @@ app/
 components/        Map, article, tour and control UI
 components/ui/     EasyUI primitives (button, dock, search bar, select, sheet, skeleton, stepper, 404…) skinned to DESIGN.md
 hooks/             Small client hooks (media queries)
+lib/three/         three.js map layer (scene.ts) and landmark models (landmarks.ts)
+lib/server/        Request guards for the API routes: rate limiting, same-origin check, fetch timeouts
 lib/               Basemap theme and 3D helpers, geo math, path math, routing, Wikipedia and Nominatim clients, sidequests, tour rules, motion tokens
 types/             Shared TypeScript types
 DESIGN.md          Design system; tokens are normative (sidecar in .impeccable/design.json)
@@ -99,6 +103,13 @@ The CSS variables EasyUI reads (`--surface`, `--border`, `--text-primary`, …) 
 | `npm run build` | Production build |
 | `npm run start` | Run the production build |
 | `npm run lint` | Lint with ESLint |
+
+## Security
+
+- Responses carry a Content-Security-Policy and the usual hardening headers, set in `next.config.js`.
+- The API routes validate their input and are rate limited per client (`lib/server/guard.ts`). The limiter is in memory, so on serverless hosts it is per instance; put a shared store or the host's firewall in front for real traffic.
+- `/api/tour` spends Anthropic credit, so it only answers this site's own pages, five times a minute per visitor, for at most 20 stops.
+- Wikipedia text is fetched as plain text and rendered as text; no upstream HTML reaches the page.
 
 ## Deployment
 
