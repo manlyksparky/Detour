@@ -20,7 +20,9 @@ import {
   setBuildingsVisible,
   setTerrainEnabled,
   syncUserLocation,
+  collapseAttributionOnPhones,
 } from '@/lib/basemap'
+import MapLoading from './MapLoading'
 
 export type TourView = ViewMode
 export type FlightState = 'idle' | 'playing'
@@ -66,7 +68,6 @@ function tourCoordinates(start: LatLng, stops: TourStop[], route: RouteLeg[] | n
   }
   return [[start.lng, start.lat], ...stops.map((s) => [s.lng, s.lat] as [number, number])]
 }
-
 export default function TourMap({
   stops,
   center,
@@ -93,6 +94,7 @@ export default function TourMap({
   const latestRef = useRef({ stops, route, userLocation, activeId })
   latestRef.current = { stops, route, userLocation, activeId }
   const [unsupported, setUnsupported] = useState(false)
+  const [painted, setPainted] = useState(false)
 
   useEffect(() => {
     onSelectRef.current = onSelect
@@ -224,8 +226,24 @@ export default function TourMap({
     }
     placeControls()
     wide.addEventListener('change', placeControls)
+    collapseAttributionOnPhones(map)
 
-    map.on('load', () => {
+    // Stop the "Loading map" note once there is something to look at: the first tile, or the whole map
+    const markPainted = () => {
+      setPainted(true)
+      map.off('data', onData)
+    }
+    const onData = (e: maplibregl.MapDataEvent) => {
+      // a basemap tile, not one of the app's own (instant) GeoJSON layers
+      const source = (e as maplibregl.MapSourceDataEvent).sourceId
+      if ('tile' in e && e.tile && source && map.getSource(source)?.type === 'vector') markPainted()
+    }
+    map.on('data', onData)
+    map.once('load', markPainted)
+
+    // As soon as the style is in, before any tile: on a slow connection the map is dressed and
+    // carries its pins from the first tile, instead of showing the stock colours for a while
+    map.once('style.load', () => {
       styleLoadedRef.current = true
 
       // Dress the basemap as the notebook: paper land, ink labels, grey extrusions, paper sky
@@ -236,7 +254,6 @@ export default function TourMap({
       enableGlobe(map)
       const three = viewRef.current === '3d'
       setBuildingsVisible(map, three)
-      setTerrainEnabled(map, three)
 
       map.addSource('tour-route', {
         type: 'geojson',
@@ -287,23 +304,29 @@ export default function TourMap({
       }
 
       // three.js arrives after the map is on screen; until then the basemap's plain blocks and the flat line stand in
-      import('@/lib/three/scene')
-        .then(({ createDetourScene }) => {
-          if (mapRef.current !== map || !styleLoadedRef.current) return
-          sceneRef.current = createDetourScene(map, {
-            origin: center,
-            onShownChange: (shown) => {
-              for (const id of ['tour-line', 'tour-line-casing']) {
-                if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'none' : 'visible')
-              }
-            },
+      const startScene = () => {
+        // relief and three.js wait for the street tiles, so they do not compete with them on a slow connection
+        setTerrainEnabled(map, viewRef.current === '3d')
+        import('@/lib/three/scene')
+          .then(({ createDetourScene }) => {
+            if (mapRef.current !== map || !styleLoadedRef.current) return
+            sceneRef.current = createDetourScene(map, {
+              origin: center,
+              onShownChange: (shown) => {
+                for (const id of ['tour-line', 'tour-line-casing']) {
+                  if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', shown ? 'none' : 'visible')
+                }
+              },
+            })
+            sceneRef.current.setShown(viewRef.current === '3d')
+            syncScene(latestRef.current.stops, latestRef.current.route)
           })
-          sceneRef.current.setShown(viewRef.current === '3d')
-          syncScene(latestRef.current.stops, latestRef.current.route)
-        })
-        .catch(() => {
-          // the map is complete without the 3D layer
-        })
+          .catch(() => {
+            // the map is complete without the 3D layer
+          })
+      }
+      if (map.loaded()) startScene()
+      else map.once('load', startScene)
     })
 
     return () => {
@@ -482,6 +505,7 @@ export default function TourMap({
   return (
     <div className="map-tour relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
+      {!painted && !unsupported && <MapLoading />}
       {unsupported && (
         <div
           role="region"

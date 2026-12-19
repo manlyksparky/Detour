@@ -21,7 +21,9 @@ import {
   setBuildingsVisible,
   setTerrainEnabled,
   syncUserLocation,
+  collapseAttributionOnPhones,
 } from '@/lib/basemap'
+import MapLoading from './MapLoading'
 
 export interface MapControls {
   zoomIn: () => void
@@ -94,7 +96,6 @@ function makeCirclePolygon(
     properties: {},
   }
 }
-
 export default function Map({
   center,
   zoom,
@@ -115,6 +116,7 @@ export default function Map({
   const styleLoadedRef = useRef(false)
   const sceneRef = useRef<DetourScene | null>(null)
   const [unsupported, setUnsupported] = useState(false)
+  const [painted, setPainted] = useState(false)
 
   const articlesRef = useRef(articles)
   const selectedIdRef = useRef(selectedId)
@@ -227,6 +229,7 @@ export default function Map({
     }
     placeControls()
     wide.addEventListener('change', placeControls)
+    collapseAttributionOnPhones(map)
 
     // The search centre follows the visitor's pans and settles after inertia.
     // Zooming (wheel, pinch, double-click) around an off-centre point also moves
@@ -243,7 +246,22 @@ export default function Map({
       onMapMoveRef.current(c.lat, c.lng)
     })
 
-    map.on('load', () => {
+    // Stop the "Loading map" note once there is something to look at: the first tile, or the whole map
+    const markPainted = () => {
+      setPainted(true)
+      map.off('data', onData)
+    }
+    const onData = (e: maplibregl.MapDataEvent) => {
+      // a basemap tile, not one of the app's own (instant) GeoJSON layers
+      const source = (e as maplibregl.MapSourceDataEvent).sourceId
+      if ('tile' in e && e.tile && source && map.getSource(source)?.type === 'vector') markPainted()
+    }
+    map.on('data', onData)
+    map.once('load', markPainted)
+
+    // As soon as the style is in, before any tile: on a slow connection the map is dressed and
+    // carries its pins from the first tile, instead of showing the stock colours for a while
+    map.once('style.load', () => {
       styleLoadedRef.current = true
 
       // Dress the basemap as the notebook: paper land, ink labels, grey extrusions
@@ -254,7 +272,6 @@ export default function Map({
       enableGlobe(map)
       const three = viewRef.current === '3d'
       setBuildingsVisible(map, three)
-      setTerrainEnabled(map, three)
 
       const textFont = basemapTextFont(map)
       // Ground geometry sits under the buildings so they occlude it like real streets
@@ -389,15 +406,21 @@ export default function Map({
       }
 
       // Landmark models; three.js arrives after the map is on screen
-      import('@/lib/three/scene')
-        .then(({ createDetourScene }) => {
-          if (mapRef.current !== map || !styleLoadedRef.current) return
-          sceneRef.current = createDetourScene(map, { origin: center })
-          sceneRef.current.setShown(viewRef.current === '3d')
-        })
-        .catch(() => {
-          // the map is complete without the 3D layer
-        })
+      const startScene = () => {
+        // relief and three.js wait for the street tiles, so they do not compete with them on a slow connection
+        setTerrainEnabled(map, viewRef.current === '3d')
+        import('@/lib/three/scene')
+          .then(({ createDetourScene }) => {
+            if (mapRef.current !== map || !styleLoadedRef.current) return
+            sceneRef.current = createDetourScene(map, { origin: center })
+            sceneRef.current.setShown(viewRef.current === '3d')
+          })
+          .catch(() => {
+            // the map is complete without the 3D layer
+          })
+      }
+      if (map.loaded()) startScene()
+      else map.once('load', startScene)
 
       // Paint initial data
       setArticlesData(map, articlesRef.current, selectedIdRef.current)
@@ -503,6 +526,7 @@ export default function Map({
   return (
     <div className="map-explore relative h-full w-full">
       <div ref={containerRef} className="h-full w-full" />
+      {!painted && !unsupported && <MapLoading />}
       {unsupported && (
         <div
           role="region"

@@ -297,6 +297,13 @@ strong {
   user-select: none;
   transition: transform 150ms var(--ease-out-expo);
 }
+/* 28px to look at, 44px to touch */
+.tour-marker::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
 .tour-marker[data-active="true"] {
   transform: scale(1.2);
   background: var(--color-ink);
@@ -378,6 +385,12 @@ strong {
 }
 .t-clear-mirror {
   opacity: 0;
+}
+/* The narrowest phones: the hint fits whole instead of losing its last letters */
+@media (max-width: 359px) {
+  .t-clear-placeholder {
+    font-size: 0.875rem;
+  }
 }
 .t-clear.has-value .t-clear-mirror,
 .t-clear.is-clearing .t-clear-mirror {

@@ -328,3 +328,24 @@ export function syncUserLocation(map: maplibregl.Map, location: UserLocation | n
     },
   })
 }
+
+/**
+ * MapLibre opens the credits in full on a narrow map and only folds them when the map is
+ * dragged. On a phone that panel covers a strip of the map and sits behind the sidequest
+ * chips, so start it folded to the "i" button; a tap opens it as usual.
+ */
+export function collapseAttributionOnPhones(map: maplibregl.Map) {
+  if (window.matchMedia('(min-width: 768px)').matches) return
+  const fold = () => {
+    const el = map.getContainer().querySelector('.maplibregl-ctrl-attrib')
+    // the control only becomes compact once it has credits to show
+    if (!el || !el.classList.contains('maplibregl-compact')) return
+    el.classList.remove('maplibregl-compact-show')
+    el.removeAttribute('open')
+    map.off('sourcedata', fold)
+    map.off('styledata', fold)
+  }
+  map.on('sourcedata', fold)
+  map.on('styledata', fold)
+  fold()
+}

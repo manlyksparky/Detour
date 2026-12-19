@@ -98,16 +98,21 @@ export default function FloatingBar({
   const compact = isDrawerOpen
 
   return (
+    // The row is a size container: the dock sheds labels and zoom buttons by the width of
+    // the map it floats over, which on tablets is far narrower than the window
+    <div
+      className={`
+        @container pointer-events-none absolute inset-x-4 z-20 flex justify-center
+        bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6
+        transition-opacity duration-200 motion-reduce:transition-none
+        ${isDrawerOpen ? 'opacity-0 md:opacity-100' : 'opacity-100'}
+      `}
+    >
     <div
       ref={rootRef}
-      className={`
-        absolute bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6
-        left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2
-        transition-opacity duration-200 motion-reduce:transition-none
-        ${isDrawerOpen
-          ? 'pointer-events-none opacity-0 md:pointer-events-auto md:opacity-100'
-          : 'opacity-100'}
-      `}
+      className={`relative w-max max-w-full ${
+        isDrawerOpen ? 'pointer-events-none md:pointer-events-auto' : 'pointer-events-auto'
+      }`}
     >
       <FloatingDock label="Map actions">
         <DockItem
@@ -116,7 +121,7 @@ export default function FloatingBar({
           hideLabel
           tooltip
           onClick={onZoomOut}
-          className={compact ? 'hidden' : 'hidden md:inline-flex'}
+          className={compact ? 'hidden' : 'hidden @xl:inline-flex'}
         />
         <DockItem
           icon={<Plus />}
@@ -124,7 +129,7 @@ export default function FloatingBar({
           hideLabel
           tooltip
           onClick={onZoomIn}
-          className={compact ? 'hidden' : 'hidden md:inline-flex'}
+          className={compact ? 'hidden' : 'hidden @xl:inline-flex'}
         />
         <DockItem
           icon={<Buildings />}
@@ -141,7 +146,7 @@ export default function FloatingBar({
           ref={toggleRef}
           icon={<Compass />}
           label="Sidequests"
-          labelClassName="hidden xs:inline"
+          labelClassName={picked > 0 ? 'hidden @min-[384px]:inline' : 'hidden @min-[356px]:inline'}
           active={!!activeSidequest}
           aria-expanded={sidequestOpen}
           aria-controls={sidequestOpen ? popoverId : undefined}
@@ -155,7 +160,7 @@ export default function FloatingBar({
         <DockItem
           icon={<Dice />}
           label="Surprise me"
-          labelClassName={compact ? 'hidden' : 'hidden sm:inline'}
+          labelClassName={compact ? 'hidden' : 'hidden @lg:inline'}
           title="Surprise me: open a random place nearby"
           disabled={empty}
           onClick={handleSurpriseMe}
@@ -192,7 +197,7 @@ export default function FloatingBar({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 6, scale: 0.97 }}
             transition={motionTransitions.springSnappy}
-            className="absolute bottom-full left-1/2 mb-3 w-max max-w-[calc(100vw-2rem)] origin-bottom -translate-x-1/2"
+            className="absolute bottom-full left-1/2 mb-3 w-max max-w-[100cqw] origin-bottom -translate-x-1/2"
           >
             <SidequestChips
               label="Sidequest themes"
@@ -208,6 +213,7 @@ export default function FloatingBar({
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
     </div>
   )
 }

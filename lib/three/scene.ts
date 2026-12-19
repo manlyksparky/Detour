@@ -417,24 +417,40 @@ export function createDetourScene(map: maplibregl.Map, options: DetourSceneOptio
   }
 
   // ── Ground ─────────────────────────────────────────────
-  /** Terrain tiles arrive after the objects do, so heights are re-read whenever the map settles. */
-  function settleOnGround() {
-    for (const entry of landmarkEntries) entry.object.position.y = groundAt(entry.landmark.lng, entry.landmark.lat)
+  /**
+   * Terrain tiles arrive after the objects do, so heights are re-read whenever the map settles.
+   * Says whether anything moved, so a settled map is not redrawn for nothing.
+   */
+  function settleOnGround(): boolean {
+    let moved = false
+    for (const entry of landmarkEntries) {
+      const y = groundAt(entry.landmark.lng, entry.landmark.lat)
+      if (Math.abs(y - entry.object.position.y) > 0.01) moved = true
+      entry.object.position.y = y
+    }
     if (routeGeometry) {
       const position = routeGeometry.getAttribute('position') as THREE.BufferAttribute
+      let routeMoved = false
       for (let i = 0; i < routeSamples.length; i++) {
         const y = groundAt(routeSamples[i][0], routeSamples[i][1])
+        if (Math.abs(y - position.getY(i * RING)) > 0.01) routeMoved = true
         for (let r = 0; r < RING; r++) position.setY(i * RING + r, y)
       }
-      position.needsUpdate = true
+      if (routeMoved) {
+        position.needsUpdate = true
+        moved = true
+      }
     }
+    return moved
   }
 
+  // Redrawing from "idle" raises the next "idle": only do it when the ground actually shifted,
+  // or the map would repaint on every frame for as long as the 3D view is open
   const onIdle = () => {
     if (disposed || !shown) return
-    settleOnGround()
+    const moved = settleOnGround()
     hideReplacedBuildings()
-    map.triggerRepaint()
+    if (moved) map.triggerRepaint()
   }
   map.on('idle', onIdle)
 

@@ -19,7 +19,7 @@ export default function LocationPrompt({ blocked, busy, onAllow, onDismiss }: Lo
   return (
     <section
       aria-label="Your location"
-      className="absolute left-1/2 top-4 z-20 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 rounded-2xl border border-line bg-surface p-4 shadow-float"
+      className="absolute left-1/2 top-[4.75rem] z-20 md:top-4 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 rounded-2xl border border-line bg-surface p-4 shadow-float"
     >
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-strong">

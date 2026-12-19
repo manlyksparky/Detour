@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, usePathname } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import type { WikiArticle, LatLng, UserLocation } from '@/types'
 import type { MapControls } from './Map'
+import MapLoading from './MapLoading'
 import type { ViewMode } from '@/lib/basemap'
 import { getUserLocation, locationAccess, watchUserLocation, type LocationAccess } from '@/lib/geo'
 import { fetchNearby, fetchSummary } from '@/lib/wikipedia'
@@ -14,7 +15,7 @@ import ArticleDrawer from './ArticleDrawer'
 import FloatingBar from './FloatingBar'
 import LocationPrompt from './LocationPrompt'
 
-const Map = dynamic(() => import('./Map'), { ssr: false })
+const Map = dynamic(() => import('./Map'), { ssr: false, loading: () => <MapLoading /> })
 
 function radiusToZoom(radius: number): number {
   if (radius <= 250) return 16

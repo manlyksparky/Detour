@@ -134,7 +134,8 @@ async function summaries(ids: number[]): Promise<Response> {
       exintro: 'true',
       explaintext: 'true',
       exsentences: '3',
-      pithumbsize: '400',
+      // list thumbnails are drawn at 64px; Wikimedia serves the next standard width up (250px)
+      pithumbsize: '200',
       inprop: 'url',
     })
     if (!res.ok) return Response.json([])

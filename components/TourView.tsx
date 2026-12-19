@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useMemo, useId, useRef } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
+import MapLoading from './MapLoading'
 import dynamic from 'next/dynamic'
 import { ArrowLeft, Link as LinkIcon, Flag, MapPin, Walking, ExternalLink, Route, Buildings, Play, Stop } from '@/components/ui/icon'
 import type { WikiArticle, TourStop, RouteLeg, UserLocation } from '@/types'
@@ -19,7 +20,7 @@ import { StepIndicator, StepConnector, type StepState } from '@/components/ui/st
 import { Skeleton, SkeletonText } from '@/components/ui/skeleton'
 import { buttonClasses } from '@/components/ui/button'
 
-const TourMap = dynamic(() => import('./TourMap'), { ssr: false })
+const TourMap = dynamic(() => import('./TourMap'), { ssr: false, loading: () => <MapLoading /> })
 type TourView3D = '2d' | '3d'
 type FlightState = 'idle' | 'playing'
 
@@ -271,18 +272,19 @@ export default function TourView() {
           userLocation={userLocation}
         />
 
-        <div className="absolute bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-20 w-max max-w-[calc(100%-2rem)] -translate-x-1/2">
-          <FloatingDock label="Tour actions">
+        {/* A size container: labels follow the width of the map, which shares the window with the stop list */}
+        <div className="@container pointer-events-none absolute inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center">
+          <FloatingDock label="Tour actions" className="pointer-events-auto max-w-full">
             <Link href={backHref} className={dockLinkClasses}>
               <ArrowLeft size={18} aria-hidden="true" />
-              <span className="hidden sm:inline">Back to explore</span>
-              <span className="sm:hidden">Back</span>
+              <span className="hidden @lg:inline">Back to explore</span>
+              <span className="@lg:hidden">Back</span>
             </Link>
             <DockDivider />
             <DockItem
               icon={flight === 'playing' ? <Stop /> : <Play />}
               label={flight === 'playing' ? 'Stop preview' : 'Preview walk'}
-              labelClassName="hidden xs:inline"
+              labelClassName="hidden @min-[328px]:inline"
               disabled={!canPreview}
               active={flight === 'playing'}
               onClick={() => setFlight((f) => (f === 'playing' ? 'idle' : 'playing'))}
@@ -305,10 +307,10 @@ export default function TourView() {
               idleIcon={<LinkIcon size={18} aria-hidden="true" />}
               successText="Copied"
               successTone="success"
-              labelClassName="hidden sm:inline"
+              labelClassName="hidden @lg:inline"
               aria-label="Copy tour link"
               onClick={handleCopyLink}
-              className="px-3 font-medium sm:min-w-[6.75rem]"
+              className="px-3 font-medium @lg:min-w-[6.75rem]"
             />
             <span role="status" className="sr-only">
               {copied ? 'Tour link copied to clipboard' : ''}
@@ -390,7 +392,7 @@ function StopCard({
             href={stop.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="relative z-10 mt-2 inline-flex min-h-6 items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
+            className="relative z-10 -mb-2.5 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
           >
             Read on Wikipedia
             <ExternalLink size={12} aria-hidden="true" />
